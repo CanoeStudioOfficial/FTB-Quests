@@ -6,7 +6,13 @@ import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.quest.QuestObjectType;
 import com.feed_the_beast.ftbquests.quest.QuestShape;
 import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
-import com.feed_the_beast.ftbquests.quest.theme.selector.*;
+import com.feed_the_beast.ftbquests.quest.theme.selector.AllSelector;
+import com.feed_the_beast.ftbquests.quest.theme.selector.AndSelector;
+import com.feed_the_beast.ftbquests.quest.theme.selector.IDSelector;
+import com.feed_the_beast.ftbquests.quest.theme.selector.NotSelector;
+import com.feed_the_beast.ftbquests.quest.theme.selector.TagSelector;
+import com.feed_the_beast.ftbquests.quest.theme.selector.ThemeSelector;
+import com.feed_the_beast.ftbquests.quest.theme.selector.TypeSelector;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
@@ -14,7 +20,11 @@ import net.minecraftforge.client.resource.IResourceType;
 import net.minecraftforge.client.resource.ISelectiveResourceReloadListener;
 
 import javax.annotation.Nullable;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
