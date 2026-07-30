@@ -44,7 +44,7 @@ dependencies {
     implementation rfg.deobf('curse.maven:item-filters-309674:3003364')
     implementation rfg.deobf('curse.maven:ftb-library-legacy-forge-237167:2985811')
     implementation rfg.deobf('curse.maven:jei-238222:2658389')
-    implementation rfg.deobf('curse.maven:industrial-craft-242638:3838713')
+    compileOnly rfg.deobf('curse.maven:industrial-craft-242638:3838713')
     implementation rfg.deobf('curse.maven:packmode-278398:2567799')
     implementation rfg.deobf("curse.maven:botania-225643:3330934")
     implementation rfg.deobf('curse.maven:baubles-227083:2518667')
