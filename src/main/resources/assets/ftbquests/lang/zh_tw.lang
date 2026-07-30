@@ -277,7 +277,15 @@ ftbquests.task.ftbquests.location.d=D
 
 ftbquests.task.ftbquests.checkmark=勾選
 ftbquests.task.ftbquests.advancement=進度
+ftbquests.task.ftbquests.advancement.info=左鍵從進度圖譜中選擇；右鍵手動編輯。
 ftbquests.task.ftbquests.advancement.criterion=條件
+ftbquests.gui.select_advancement_map=進度圖譜
+ftbquests.gui.advancement.manual=手動輸入進度 ID
+ftbquests.gui.advancement.loading=正在從伺服器載入進度...
+ftbquests.gui.advancement.none=未找到進度
+ftbquests.gui.advancement.done=已完成
+ftbquests.gui.advancement.in_progress=進行中
+ftbquests.gui.advancement.hidden=隱藏進度
 
 ftbquests.task.ftbquests.observation=觀察
 ftbquests.task.ftbquests.observation.type=類型
@@ -309,10 +317,15 @@ ftbquests.task.ftbquests.gamestage=遊戲階段
 
 ftbquests.task.ftbquests.thaumcraft_research=神秘研究
 ftbquests.task.ftbquests.thaumcraft_research.research=研究鍵名/表示式
+ftbquests.task.ftbquests.thaumcraft_research.research.info=左鍵從研究圖譜中選擇；右鍵手動編輯表示式。
 ftbquests.task.ftbquests.thaumcraft_research.category=類別
 ftbquests.gui.select_thaumcraft_research=選擇神秘研究
+ftbquests.gui.select_thaumcraft_research_map=神秘研究圖譜
+ftbquests.gui.thaumcraft_research.map=研究圖譜
+ftbquests.gui.thaumcraft_research.list=搜尋清單
 ftbquests.gui.thaumcraft_research.manual=手動輸入研究鍵名/表示式
 ftbquests.gui.thaumcraft_research.none=未找到 Thaumcraft 研究條目
+ftbquests.gui.thaumcraft_research.known=已掌握研究
 
 ftbquests.task.ftbquests.npc_quest=CustomNPCs 任務
 ftbquests.task.ftbquests.npc_quest.id=任務 ID

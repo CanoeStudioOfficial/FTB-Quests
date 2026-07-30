@@ -277,7 +277,15 @@ ftbquests.task.ftbquests.location.d=D
 
 ftbquests.task.ftbquests.checkmark=Checkmark
 ftbquests.task.ftbquests.advancement=Advancement
+ftbquests.task.ftbquests.advancement.info=Left-click to choose from the advancement map; right-click to edit manually.
 ftbquests.task.ftbquests.advancement.criterion=Criterion
+ftbquests.gui.select_advancement_map=Advancement Map
+ftbquests.gui.advancement.manual=Manual Advancement ID
+ftbquests.gui.advancement.loading=Loading advancements from server...
+ftbquests.gui.advancement.none=No advancements found
+ftbquests.gui.advancement.done=Completed
+ftbquests.gui.advancement.in_progress=In progress
+ftbquests.gui.advancement.hidden=Hidden advancement
 
 ftbquests.task.ftbquests.observation=Observation
 ftbquests.task.ftbquests.observation.type=Type
@@ -309,10 +317,15 @@ ftbquests.task.ftbquests.gamestage=Game Stage
 
 ftbquests.task.ftbquests.thaumcraft_research=Thaumcraft Research
 ftbquests.task.ftbquests.thaumcraft_research.research=Research Key / Expression
+ftbquests.task.ftbquests.thaumcraft_research.research.info=Left-click to choose from the research map; right-click to edit an expression manually.
 ftbquests.task.ftbquests.thaumcraft_research.category=Category
 ftbquests.gui.select_thaumcraft_research=Select Thaumcraft Research
+ftbquests.gui.select_thaumcraft_research_map=Thaumcraft Research Map
+ftbquests.gui.thaumcraft_research.map=Research Map
+ftbquests.gui.thaumcraft_research.list=Search List
 ftbquests.gui.thaumcraft_research.manual=Manual Research Key / Expression
 ftbquests.gui.thaumcraft_research.none=No Thaumcraft research entries found
+ftbquests.gui.thaumcraft_research.known=Known research
 
 ftbquests.task.ftbquests.npc_quest=CustomNPCs Quest
 ftbquests.task.ftbquests.npc_quest.id=Quest ID

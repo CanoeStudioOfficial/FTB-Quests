@@ -19,18 +19,30 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import thaumcraft.api.research.ResearchCategories;
-import thaumcraft.api.research.ResearchCategory;
-import thaumcraft.api.research.ResearchEntry;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
 @SideOnly(Side.CLIENT)
 public class GuiSelectThaumcraftResearch extends GuiButtonListBase
 {
+	private class ButtonResearchMap extends SimpleTextButton
+	{
+		private ButtonResearchMap(Panel panel)
+		{
+			super(panel, I18n.format("ftbquests.gui.thaumcraft_research.map"), ThaumcraftIntegration.RESEARCH_TASK.getIcon());
+			setSize(200, 14);
+		}
+
+		@Override
+		public void onClicked(MouseButton button)
+		{
+			GuiHelper.playClickSound();
+			new GuiSelectThaumcraftResearchMap(GuiSelectThaumcraftResearch.this, callbackGui, GuiSelectThaumcraftResearch.this, researchCallback, selectedResearch).openGui();
+		}
+	}
+
 	private class ButtonManualEntry extends SimpleTextButton
 	{
 		private ButtonManualEntry(Panel panel)
@@ -46,20 +58,23 @@ public class GuiSelectThaumcraftResearch extends GuiButtonListBase
 			ThaumcraftResearchTask task = new ThaumcraftResearchTask(quest);
 			ConfigGroup group = ConfigGroup.newGroup(FTBQuests.MOD_ID);
 			task.getConfig(task.createSubGroup(group));
-			new GuiEditConfig(group, (g1, sender) -> callback.accept(task)).openGui();
+			new GuiEditConfig(group, (g1, sender) -> {
+				if (taskCallback != null)
+				{
+					taskCallback.accept(task);
+				}
+			}).openGui();
 		}
 	}
 
 	private class ButtonResearch extends SimpleTextButton
 	{
-		private final ResearchData researchData;
-		private final String filterText;
+		private final ThaumcraftResearchData.EntryData researchData;
 
-		private ButtonResearch(Panel panel, ResearchData data)
+		private ButtonResearch(Panel panel, ThaumcraftResearchData.EntryData data)
 		{
-			super(panel, TextFormatting.GRAY + "[" + data.categoryName + "] " + TextFormatting.WHITE + data.name, ThaumcraftResearchTask.getResearchIcon(data.entry));
+			super(panel, TextFormatting.GRAY + "[" + data.category.name + "] " + TextFormatting.WHITE + data.name, ThaumcraftResearchTask.getResearchIcon(data.entry));
 			researchData = data;
-			filterText = data.name + " " + data.entry.getKey() + " " + data.categoryName + " " + data.categoryKey;
 			setSize(200, 14);
 		}
 
@@ -67,45 +82,41 @@ public class GuiSelectThaumcraftResearch extends GuiButtonListBase
 		public void addMouseOverText(List<String> list)
 		{
 			list.add(TextFormatting.YELLOW + researchData.name);
-			list.add(TextFormatting.GRAY + I18n.format("ftbquests.task.ftbquests.thaumcraft_research.research") + ": " + TextFormatting.DARK_GRAY + researchData.entry.getKey());
-			list.add(TextFormatting.GRAY + I18n.format("ftbquests.task.ftbquests.thaumcraft_research.category") + ": " + TextFormatting.DARK_AQUA + researchData.categoryName);
+			list.add(TextFormatting.GRAY + I18n.format("ftbquests.task.ftbquests.thaumcraft_research.research") + ": " + TextFormatting.DARK_GRAY + researchData.key);
+			list.add(TextFormatting.GRAY + I18n.format("ftbquests.task.ftbquests.thaumcraft_research.category") + ": " + TextFormatting.DARK_AQUA + researchData.category.name);
 		}
 
 		@Override
 		public void onClicked(MouseButton button)
 		{
 			GuiHelper.playClickSound();
-			callbackGui.openGui();
-
-			ThaumcraftResearchTask task = new ThaumcraftResearchTask(quest);
-			task.setResearch(researchData.entry.getKey());
-			callback.accept(task);
-		}
-	}
-
-	private static class ResearchData
-	{
-		private final ResearchEntry entry;
-		private final String name;
-		private final String categoryName;
-		private final String categoryKey;
-		private final int categoryIndex;
-
-		private ResearchData(ResearchEntry e, String cName, String cKey, int cIndex)
-		{
-			entry = e;
-			name = ThaumcraftResearchTask.getResearchName(e);
-			categoryName = cName;
-			categoryKey = cKey;
-			categoryIndex = cIndex;
+			selectResearch(researchData.key);
 		}
 	}
 
 	private final IOpenableGui callbackGui;
+	@Nullable
 	private final Quest quest;
-	private final Consumer<Task> callback;
+	@Nullable
+	private final Consumer<Task> taskCallback;
+	private final Consumer<String> researchCallback;
+	private final String selectedResearch;
 
 	public GuiSelectThaumcraftResearch(IOpenableGui gui, Quest q, Consumer<Task> cb)
+	{
+		this(gui, q, cb, research -> {
+			ThaumcraftResearchTask task = new ThaumcraftResearchTask(q);
+			task.setResearch(research);
+			cb.accept(task);
+		}, "");
+	}
+
+	public GuiSelectThaumcraftResearch(IOpenableGui gui, Consumer<String> cb, @Nullable String selected)
+	{
+		this(gui, null, null, cb, selected);
+	}
+
+	private GuiSelectThaumcraftResearch(IOpenableGui gui, @Nullable Quest q, @Nullable Consumer<Task> tcb, Consumer<String> rcb, @Nullable String selected)
 	{
 		setTitle(I18n.format("ftbquests.gui.select_thaumcraft_research"));
 		setHasSearchBox(true);
@@ -113,54 +124,22 @@ public class GuiSelectThaumcraftResearch extends GuiButtonListBase
 		setBorder(1, 1, 1);
 		callbackGui = gui;
 		quest = q;
-		callback = cb;
+		taskCallback = tcb;
+		researchCallback = rcb;
+		selectedResearch = selected == null ? "" : selected.trim();
 	}
 
 	@Override
 	public void addButtons(Panel panel)
 	{
-		panel.add(new ButtonManualEntry(panel));
+		panel.add(new ButtonResearchMap(panel));
 
-		List<ResearchData> entries = new ArrayList<>();
-		int categoryIndex = 0;
-
-		for (ResearchCategory category : ResearchCategories.researchCategories.values())
+		if (quest != null)
 		{
-			if (category.research == null || category.research.isEmpty())
-			{
-				categoryIndex++;
-				continue;
-			}
-
-			String categoryKey = getCategoryKey(category);
-			String categoryName = getCategoryName(categoryKey);
-
-			for (ResearchEntry entry : category.research.values())
-			{
-				if (entry != null && entry.getKey() != null && !entry.getKey().isEmpty())
-				{
-					entries.add(new ResearchData(entry, categoryName, categoryKey, categoryIndex));
-				}
-			}
-
-			categoryIndex++;
+			panel.add(new ButtonManualEntry(panel));
 		}
 
-		entries.sort((o1, o2) -> {
-			int i = Integer.compare(o1.categoryIndex, o2.categoryIndex);
-
-			if (i == 0)
-			{
-				i = Integer.compare(o1.entry.getDisplayRow(), o2.entry.getDisplayRow());
-			}
-
-			if (i == 0)
-			{
-				i = Integer.compare(o1.entry.getDisplayColumn(), o2.entry.getDisplayColumn());
-			}
-
-			return i == 0 ? o1.name.compareToIgnoreCase(o2.name) : i;
-		});
+		List<ThaumcraftResearchData.EntryData> entries = ThaumcraftResearchData.collectEntries();
 
 		if (entries.isEmpty())
 		{
@@ -174,7 +153,7 @@ public class GuiSelectThaumcraftResearch extends GuiButtonListBase
 			});
 		}
 
-		for (ResearchData data : entries)
+		for (ThaumcraftResearchData.EntryData data : entries)
 		{
 			panel.add(new ButtonResearch(panel, data));
 		}
@@ -185,7 +164,7 @@ public class GuiSelectThaumcraftResearch extends GuiButtonListBase
 	{
 		if (widget instanceof ButtonResearch)
 		{
-			return ((ButtonResearch) widget).filterText;
+			return ((ButtonResearch) widget).researchData.filterText;
 		}
 
 		return super.getFilterText(widget);
@@ -197,19 +176,9 @@ public class GuiSelectThaumcraftResearch extends GuiButtonListBase
 		return FTBQuestsTheme.INSTANCE;
 	}
 
-	private static String getCategoryName(String categoryKey)
+	private void selectResearch(String research)
 	{
-		String categoryName = categoryKey.isEmpty() ? "" : ResearchCategories.getCategoryName(categoryKey);
-		return categoryName == null || categoryName.isEmpty() ? categoryKey : categoryName;
-	}
-
-	private static String getCategoryKey(@Nullable ResearchCategory category)
-	{
-		if (category == null || category.key == null)
-		{
-			return "";
-		}
-
-		return category.key;
+		callbackGui.openGui();
+		researchCallback.accept(research);
 	}
 }

@@ -11,6 +11,7 @@ import com.feed_the_beast.ftblib.lib.gui.misc.GuiSelectItemStack;
 import com.feed_the_beast.ftblib.lib.util.StringUtils;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.FTBQuestsCommon;
+import com.feed_the_beast.ftbquests.gui.GuiSelectAdvancementMap;
 import com.feed_the_beast.ftbquests.integration.thaumcraft.GuiSelectThaumcraftResearch;
 import com.feed_the_beast.ftbquests.integration.thaumcraft.ThaumcraftIntegration;
 import com.feed_the_beast.ftbquests.net.MessageSetCustomIcon;
@@ -176,6 +177,8 @@ public class FTBQuestsClient extends FTBQuestsCommon
 			task.getConfig(task.createSubGroup(group));
 			new GuiEditConfig(group, (g1, sender) -> callback.accept(task)).openGui();
 		});
+
+		FTBQuestsTasks.ADVANCEMENT.setGuiProvider((gui, quest, callback) -> new GuiSelectAdvancementMap(gui, quest, callback).openGui());
 
 		if (Loader.isModLoaded("thaumcraft") && ThaumcraftIntegration.RESEARCH_TASK != null)
 		{

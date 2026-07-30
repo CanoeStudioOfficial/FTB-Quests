@@ -1,10 +1,14 @@
 package com.feed_the_beast.ftbquests.integration.thaumcraft;
 
 import com.feed_the_beast.ftblib.lib.config.ConfigGroup;
+import com.feed_the_beast.ftblib.lib.config.ConfigString;
+import com.feed_the_beast.ftblib.lib.config.ConfigValueInstance;
+import com.feed_the_beast.ftblib.lib.gui.IOpenableGui;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.icon.ItemIcon;
 import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
+import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.QuestData;
 import com.feed_the_beast.ftbquests.quest.task.BooleanTaskData;
@@ -23,6 +27,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import thaumcraft.api.aspects.Aspect;
+import thaumcraft.api.casters.FocusEngine;
 import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.capabilities.ThaumcraftCapabilities;
 import thaumcraft.api.research.ResearchCategories;
@@ -80,7 +85,10 @@ public class ThaumcraftResearchTask extends Task
 	public void getConfig(ConfigGroup config)
 	{
 		super.getConfig(config);
-		config.addString("research", () -> research, this::setResearch, "").setDisplayName(new TextComponentTranslation("ftbquests.task.ftbquests.thaumcraft_research.research"));
+		config.add("research", new ConfigResearchString(), new ConfigString(""))
+				.setDisplayName(new TextComponentTranslation("ftbquests.task.ftbquests.thaumcraft_research.research"))
+				.setInfo(new TextComponentTranslation("ftbquests.task.ftbquests.thaumcraft_research.research.info"))
+				.setIcon(getAltIcon());
 	}
 
 	@Override
@@ -127,6 +135,35 @@ public class ThaumcraftResearchTask extends Task
 	{
 		research = value == null ? "" : value.trim();
 		clearCachedData();
+	}
+
+	@SideOnly(Side.CLIENT)
+	private class ConfigResearchString extends ConfigString.SimpleString
+	{
+		private ConfigResearchString()
+		{
+			super(() -> research, ThaumcraftResearchTask.this::setResearch, null);
+		}
+
+		@Override
+		public void onClicked(IOpenableGui gui, ConfigValueInstance inst, MouseButton button, Runnable callback)
+		{
+			if (!inst.getCanEdit())
+			{
+				return;
+			}
+
+			if (!button.isLeft())
+			{
+				super.onClicked(gui, inst, button, callback);
+				return;
+			}
+
+			new GuiSelectThaumcraftResearchMap(gui, value -> {
+				setString(value);
+				callback.run();
+			}, getString()).openGui();
+		}
 	}
 
 	@Nullable
@@ -225,9 +262,15 @@ public class ThaumcraftResearchTask extends Task
 	@SideOnly(Side.CLIENT)
 	private static Icon getStringIcon(String icon)
 	{
+		icon = icon.trim();
+
 		if (icon.isEmpty())
 		{
 			return Icon.EMPTY;
+		}
+		else if (icon.startsWith("focus:"))
+		{
+			return getFocusIcon(icon.substring(6));
 		}
 		else if (icon.endsWith(".png") || icon.endsWith(".jpg") || icon.indexOf('/') != -1)
 		{
@@ -235,6 +278,40 @@ public class ThaumcraftResearchTask extends Task
 		}
 
 		return ItemIcon.getItemIcon(icon);
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static Icon getFocusIcon(String focusKey)
+	{
+		if (focusKey.isEmpty())
+		{
+			return Icon.EMPTY;
+		}
+
+		ResourceLocation location = FocusEngine.getElementIcon(focusKey);
+
+		if (location != null)
+		{
+			return getResourceIcon(location);
+		}
+
+		int index = focusKey.lastIndexOf('.');
+		String path = index == -1 ? focusKey : focusKey.substring(index + 1);
+
+		if (path.equals("SPLITTARGET"))
+		{
+			path = "split_target";
+		}
+		else if (path.equals("SPLITTRAJECTORY"))
+		{
+			path = "split_trajectory";
+		}
+		else
+		{
+			path = path.toLowerCase();
+		}
+
+		return Icon.getIcon("thaumcraft:textures/foci/" + path + ".png");
 	}
 
 	public static class Data extends BooleanTaskData<ThaumcraftResearchTask>
