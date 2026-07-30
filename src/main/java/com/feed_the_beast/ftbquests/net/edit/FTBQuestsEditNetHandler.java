@@ -5,7 +5,7 @@ import com.feed_the_beast.ftbquests.FTBQuests;
 
 public class FTBQuestsEditNetHandler
 {
-	static final NetworkWrapper EDIT = NetworkWrapper.newWrapper(FTBQuests.MOD_ID + "_edit");
+	public static final NetworkWrapper EDIT = NetworkWrapper.newWrapper(FTBQuests.MOD_ID + "_edit");
 
 	public static void init()
 	{
@@ -22,6 +22,8 @@ public class FTBQuestsEditNetHandler
 		EDIT.register(new MessageMoveChapterResponse());
 		EDIT.register(new MessageMoveQuest());
 		EDIT.register(new MessageMoveQuestResponse());
+		EDIT.register(new MessageImportAdvancementTab());
+		EDIT.register(new MessageImportQuestLineResponse());
 		EDIT.register(new MessageRequestAdvancementData());
 		EDIT.register(new MessageSyncAdvancementData());
 	}

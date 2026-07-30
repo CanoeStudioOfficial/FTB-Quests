@@ -1,6 +1,7 @@
 package com.feed_the_beast.ftbquests.integration.thaumcraft;
 
 import com.feed_the_beast.ftblib.lib.icon.Icon;
+import com.feed_the_beast.ftbquests.net.edit.FTBQuestsEditNetHandler;
 import com.feed_the_beast.ftbquests.quest.task.TaskType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegistryEvent;
@@ -13,6 +14,7 @@ public class ThaumcraftIntegration
 	public static void preInit()
 	{
 		MinecraftForge.EVENT_BUS.register(ThaumcraftIntegration.class);
+		FTBQuestsEditNetHandler.EDIT.register(new MessageImportThaumcraftResearchCategory());
 	}
 
 	@SubscribeEvent

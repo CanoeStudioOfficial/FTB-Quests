@@ -16,6 +16,7 @@ import com.feed_the_beast.ftblib.lib.gui.WidgetLayout;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
+import com.feed_the_beast.ftbquests.client.ClientQuestFile;
 import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
@@ -318,6 +319,8 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 	private final PanelScrollBar horizontalScrollBar;
 	private final Button buttonBack;
 	private final Button buttonList;
+	@Nullable
+	private final Button buttonImport;
 	private String selectedResearch;
 	private int categoryIndex;
 	private int prevMouseX;
@@ -365,6 +368,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 				listGui.openGui();
 			}
 		});
+		buttonImport = ClientQuestFile.exists() && ClientQuestFile.INSTANCE.canEdit() ? new SimpleButton(this, I18n.format("ftbquests.gui.import_to_ftbq"), GuiIcons.ADD, (widget, button) -> confirmImportCurrentCategory()) : null;
 	}
 
 	@Override
@@ -378,6 +382,12 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 	{
 		add(buttonBack);
 		add(buttonList);
+
+		if (buttonImport != null)
+		{
+			add(buttonImport);
+		}
+
 		add(categoryPanel);
 		add(categoryScrollBar);
 		add(researchPanel);
@@ -390,6 +400,12 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 	{
 		buttonBack.setPosAndSize(2, 3, 18, 16);
 		buttonList.setPosAndSize(22, 3, 96, 16);
+
+		if (buttonImport != null)
+		{
+			buttonImport.setPosAndSize(120, 3, 104, 16);
+		}
+
 		categoryPanel.setPosAndSize(2, TOP_BAR, CATEGORY_WIDTH - SCROLL_BAR_SIZE - 2, height - TOP_BAR - 2);
 		categoryPanel.alignWidgets();
 		categoryScrollBar.setPosAndSize(CATEGORY_WIDTH - SCROLL_BAR_SIZE, TOP_BAR, SCROLL_BAR_SIZE, height - TOP_BAR - 2);
@@ -459,6 +475,19 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		selectedResearch = key;
 		selectedGui.openGui();
 		callback.accept(key);
+	}
+
+	private void confirmImportCurrentCategory()
+	{
+		ThaumcraftResearchData.CategoryData category = getCategory();
+
+		if (category.entries.isEmpty())
+		{
+			return;
+		}
+
+		GuiHelper.playClickSound();
+		openYesNo(I18n.format("ftbquests.gui.import_to_ftbq"), I18n.format("ftbquests.gui.import_to_ftbq.confirm_thaumcraft", category.name, category.entries.size()), () -> new MessageImportThaumcraftResearchCategory(category.key, category.name).sendToServer());
 	}
 
 	private void updateDraggedMap()

@@ -286,6 +286,11 @@ ftbquests.gui.advancement.none=No advancements found
 ftbquests.gui.advancement.done=Completed
 ftbquests.gui.advancement.in_progress=In progress
 ftbquests.gui.advancement.hidden=Hidden advancement
+ftbquests.gui.import_to_ftbq=Quick Import
+ftbquests.gui.import_to_ftbq.confirm_advancement=Import "%s" as a new FTB Quests chapter with %d advancement quests?
+ftbquests.gui.import_to_ftbq.confirm_thaumcraft=Import "%s" as a new FTB Quests chapter with %d research quests?
+ftbquests.gui.import_to_ftbq.empty=Nothing was found to import.
+ftbquests.gui.import_to_ftbq.failed=Import failed.
 
 ftbquests.task.ftbquests.observation=Observation
 ftbquests.task.ftbquests.observation.type=Type

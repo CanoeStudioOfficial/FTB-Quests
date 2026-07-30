@@ -18,6 +18,8 @@ import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfigValue;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
+import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.net.edit.MessageImportAdvancementTab;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.task.AdvancementTask;
 import com.feed_the_beast.ftbquests.quest.task.Task;
@@ -381,6 +383,8 @@ public class GuiSelectAdvancementMap extends GuiBase
 	private final Button buttonBack;
 	@Nullable
 	private final Button buttonManual;
+	@Nullable
+	private final Button buttonImport;
 	private String selectedAdvancement;
 	private int tabIndex;
 	private int prevMouseX;
@@ -431,6 +435,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 		horizontalScrollBar.setScrollStep(GRID_SIZE);
 		buttonBack = new SimpleButton(this, I18n.format("gui.back"), GuiIcons.BACK, (widget, button) -> callbackGui.openGui());
 		buttonManual = quest == null ? null : new ButtonManualEntry(this);
+		buttonImport = ClientQuestFile.exists() && ClientQuestFile.INSTANCE.canEdit() ? new SimpleButton(this, I18n.format("ftbquests.gui.import_to_ftbq"), GuiIcons.ADD, (widget, button) -> confirmImportCurrentTab()) : null;
 
 		if (requestServerEntries)
 		{
@@ -454,6 +459,11 @@ public class GuiSelectAdvancementMap extends GuiBase
 			add(buttonManual);
 		}
 
+		if (buttonImport != null)
+		{
+			add(buttonImport);
+		}
+
 		add(tabPanel);
 		add(tabScrollBar);
 		add(advancementPanel);
@@ -469,6 +479,11 @@ public class GuiSelectAdvancementMap extends GuiBase
 		if (buttonManual != null)
 		{
 			buttonManual.setPosAndSize(22, 3, 132, 16);
+		}
+
+		if (buttonImport != null)
+		{
+			buttonImport.setPosAndSize(buttonManual == null ? 22 : 156, 3, 104, 16);
 		}
 
 		tabPanel.setPosAndSize(2, TOP_BAR, TAB_WIDTH - SCROLL_BAR_SIZE - 2, height - TOP_BAR - 2);
@@ -580,6 +595,19 @@ public class GuiSelectAdvancementMap extends GuiBase
 				}
 			}
 		}).openGui();
+	}
+
+	private void confirmImportCurrentTab()
+	{
+		AdvancementData.TabData tab = getTab();
+
+		if (tab == null || tab.entries.isEmpty())
+		{
+			return;
+		}
+
+		GuiHelper.playClickSound();
+		openYesNo(I18n.format("ftbquests.gui.import_to_ftbq"), I18n.format("ftbquests.gui.import_to_ftbq.confirm_advancement", tab.name, tab.entries.size()), () -> new MessageImportAdvancementTab(tab.id, tab.name).sendToServer());
 	}
 
 	private void updateDraggedMap()

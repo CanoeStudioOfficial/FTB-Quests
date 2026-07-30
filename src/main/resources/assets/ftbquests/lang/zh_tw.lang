@@ -286,6 +286,11 @@ ftbquests.gui.advancement.none=未找到進度
 ftbquests.gui.advancement.done=已完成
 ftbquests.gui.advancement.in_progress=進行中
 ftbquests.gui.advancement.hidden=隱藏進度
+ftbquests.gui.import_to_ftbq=快速匯入
+ftbquests.gui.import_to_ftbq.confirm_advancement=將「%s」匯入為新的 FTB Quests 章節，並建立 %d 個進度任務？
+ftbquests.gui.import_to_ftbq.confirm_thaumcraft=將「%s」匯入為新的 FTB Quests 章節，並建立 %d 個研究任務？
+ftbquests.gui.import_to_ftbq.empty=沒有找到可匯入的內容。
+ftbquests.gui.import_to_ftbq.failed=匯入失敗。
 
 ftbquests.task.ftbquests.observation=觀察
 ftbquests.task.ftbquests.observation.type=類型
