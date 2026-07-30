@@ -12,6 +12,7 @@ import com.feed_the_beast.ftbquests.integration.ic2.IC2Integration;
 import com.feed_the_beast.ftbquests.integration.kubejs.KubeJSIntegration;
 import com.feed_the_beast.ftbquests.integration.projecte.ProjectEIntegration;
 import com.feed_the_beast.ftbquests.integration.reskillable.ReskillableItegration;
+import com.feed_the_beast.ftbquests.integration.thaumcraft.ThaumcraftIntegration;
 import com.feed_the_beast.ftbquests.item.FTBQuestsItems;
 import com.feed_the_beast.ftbquests.net.FTBQuestsNetHandler;
 import com.feed_the_beast.ftbquests.quest.reward.RewardType;
@@ -32,7 +33,7 @@ import org.apache.logging.log4j.Logger;
 		modid = Tags.MOD_ID,
 		name = Tags.MOD_NAME,
 		version = Tags.VERSION,
-		dependencies = FTBLib.THIS_DEP + ";required-after:itemfilters;before:kubejs;after:gamestages;after:ic2;after:ftbutilities;after:botania;after:buildcraftcore;after:projecte;after:customnpcs;after:reskillable",
+		dependencies = FTBLib.THIS_DEP + ";required-after:itemfilters;before:kubejs;after:gamestages;after:ic2;after:ftbutilities;after:botania;after:buildcraftcore;after:projecte;after:customnpcs;after:reskillable;after:thaumcraft",
 		acceptableRemoteVersions = "*"
 )
 public class FTBQuests
@@ -105,6 +106,11 @@ public class FTBQuests
 		if (Loader.isModLoaded("reskillable"))
 		{
 			ReskillableItegration.preInit();
+		}
+
+		if (Loader.isModLoaded("thaumcraft"))
+		{
+			ThaumcraftIntegration.preInit();
 		}
 
 		PROXY.preInit();

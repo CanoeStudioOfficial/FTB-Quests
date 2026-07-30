@@ -307,6 +307,9 @@ ftbquests.task.ftbquests.emc=EMC
 
 ftbquests.task.ftbquests.gamestage=Game Stage
 
+ftbquests.task.ftbquests.thaumcraft_research=Thaumcraft Research
+ftbquests.task.ftbquests.thaumcraft_research.research=Research Key
+
 ftbquests.task.ftbquests.npc_quest=CustomNPCs Quest
 ftbquests.task.ftbquests.npc_quest.id=Quest ID
 ftbquests.task.ftbquests.npc_quest.check_active=Check if quest is active
