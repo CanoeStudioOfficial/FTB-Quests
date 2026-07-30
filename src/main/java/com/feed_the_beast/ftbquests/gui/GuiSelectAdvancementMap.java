@@ -38,6 +38,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 	private static final int TAB_WIDTH = 138;
 	private static final int SCROLL_BAR_SIZE = 12;
 	private static final int MAP_PADDING = 24;
+	private static final int DRAG_MARGIN = 96;
 	private static final int GRID_SIZE = 36;
 	private static final int NODE_SIZE = 26;
 
@@ -133,7 +134,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 		{
 			AdvancementData.TabData tab = getTab();
 			add(new Widget(this).setPosAndSize(0, 0, 1, 1));
-			add(new Widget(this).setPosAndSize(getCanvasWidth(tab), getCanvasHeight(tab), 1, 1));
+			add(new WidgetCanvasEnd(this));
 
 			if (tab != null)
 			{
@@ -154,7 +155,23 @@ public class GuiSelectAdvancementMap extends GuiBase
 					ButtonAdvancementNode node = (ButtonAdvancementNode) widget;
 					widget.setPosAndSize(getNodeX(node.advancementData), getNodeY(node.advancementData), NODE_SIZE, NODE_SIZE);
 				}
+				else if (widget instanceof WidgetCanvasEnd)
+				{
+					widget.setPosAndSize(getCanvasWidth(getTab()), getCanvasHeight(getTab()), 1, 1);
+				}
 			}
+		}
+
+		@Override
+		public int getContentWidth()
+		{
+			return getCanvasWidth(getTab()) + 1;
+		}
+
+		@Override
+		public int getContentHeight()
+		{
+			return getCanvasHeight(getTab()) + 1;
 		}
 
 		@Override
@@ -227,6 +244,14 @@ public class GuiSelectAdvancementMap extends GuiBase
 		}
 	}
 
+	private class WidgetCanvasEnd extends Widget
+	{
+		private WidgetCanvasEnd(Panel panel)
+		{
+			super(panel);
+		}
+	}
+
 	private class ButtonAdvancementNode extends Button
 	{
 		private final AdvancementData.EntryData advancementData;
@@ -295,7 +320,9 @@ public class GuiSelectAdvancementMap extends GuiBase
 		public void draw(Theme theme, int x, int y, int w, int h)
 		{
 			drawBackground(theme, x, y, w, h);
-			icon.draw(x + 5, y + 5, 16, 16);
+			GuiHelper.setupDrawing();
+			advancementData.icon.draw(x + 5, y + 5, 16, 16);
+			GuiHelper.setupDrawing();
 
 			if (advancementData.done)
 			{
@@ -512,6 +539,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 		advancementPanel.refreshWidgets();
 		tabPanel.refreshWidgets();
 		alignWidgets();
+		centerSelectedAdvancement();
 	}
 
 	@Nullable
@@ -561,13 +589,6 @@ public class GuiSelectAdvancementMap extends GuiBase
 			return;
 		}
 
-		if ((grabbed == 1 && !Widget.isMouseButtonDown(MouseButton.LEFT)) || (grabbed == 2 && !Widget.isMouseButtonDown(MouseButton.MIDDLE)))
-		{
-			grabbed = 0;
-			pressedNode = null;
-			return;
-		}
-
 		int mx = getMouseX();
 		int my = getMouseY();
 
@@ -578,7 +599,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 
 		if (dragged)
 		{
-			advancementPanel.movePanelScroll(prevMouseX - mx, prevMouseY - my);
+			scrollPanelByDrag(advancementPanel, prevMouseX - mx, prevMouseY - my);
 		}
 
 		prevMouseX = mx;
@@ -589,6 +610,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 	{
 		if (selectedAdvancement.isEmpty())
 		{
+			centerAdvancementPanel();
 			return;
 		}
 
@@ -596,6 +618,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 
 		if (tab == null)
 		{
+			centerAdvancementPanel();
 			return;
 		}
 
@@ -608,6 +631,14 @@ public class GuiSelectAdvancementMap extends GuiBase
 				return;
 			}
 		}
+
+		centerAdvancementPanel();
+	}
+
+	private void centerAdvancementPanel()
+	{
+		advancementPanel.setScrollX(clampScroll((advancementPanel.getContentWidth() - advancementPanel.width) / 2D, advancementPanel.getContentWidth() - advancementPanel.width));
+		advancementPanel.setScrollY(clampScroll((advancementPanel.getContentHeight() - advancementPanel.height) / 2D, advancementPanel.getContentHeight() - advancementPanel.height));
 	}
 
 	private double clampScroll(double value, double max)
@@ -620,24 +651,59 @@ public class GuiSelectAdvancementMap extends GuiBase
 		return Math.max(0D, Math.min(value, max));
 	}
 
+	private void scrollPanelByDrag(Panel panel, double dx, double dy)
+	{
+		if (panel.getContentWidth() > panel.width)
+		{
+			panel.setScrollX(clampScroll(panel.getScrollX() + dx, panel.getContentWidth() - panel.width));
+		}
+
+		if (panel.getContentHeight() > panel.height)
+		{
+			panel.setScrollY(clampScroll(panel.getScrollY() + dy, panel.getContentHeight() - panel.height));
+		}
+	}
+
 	private int getCanvasWidth(@Nullable AdvancementData.TabData tab)
 	{
-		return tab == null ? 1 : MAP_PADDING * 2 + NODE_SIZE + Math.round(Math.max(1F, tab.maxX - tab.minX + 1F) * GRID_SIZE);
+		int viewportWidth = advancementPanel == null ? 1 : advancementPanel.width + DRAG_MARGIN * 2;
+		return Math.max(viewportWidth, MAP_PADDING * 2 + getGraphWidth(tab));
 	}
 
 	private int getCanvasHeight(@Nullable AdvancementData.TabData tab)
 	{
-		return tab == null ? 1 : MAP_PADDING * 2 + NODE_SIZE + Math.round(Math.max(1F, tab.maxY - tab.minY + 1F) * GRID_SIZE);
+		int viewportHeight = advancementPanel == null ? 1 : advancementPanel.height + DRAG_MARGIN * 2;
+		return Math.max(viewportHeight, MAP_PADDING * 2 + getGraphHeight(tab));
 	}
 
 	private int getNodeX(AdvancementData.EntryData data)
 	{
-		return MAP_PADDING + Math.round((data.x - data.tab.minX) * GRID_SIZE);
+		return getGraphOffsetX(data.tab) + Math.round((data.x - data.tab.minX) * GRID_SIZE);
 	}
 
 	private int getNodeY(AdvancementData.EntryData data)
 	{
-		return MAP_PADDING + Math.round((data.y - data.tab.minY) * GRID_SIZE);
+		return getGraphOffsetY(data.tab) + Math.round((data.y - data.tab.minY) * GRID_SIZE);
+	}
+
+	private int getGraphWidth(@Nullable AdvancementData.TabData tab)
+	{
+		return tab == null ? 1 : NODE_SIZE + Math.round(Math.max(1F, tab.maxX - tab.minX + 1F) * GRID_SIZE);
+	}
+
+	private int getGraphHeight(@Nullable AdvancementData.TabData tab)
+	{
+		return tab == null ? 1 : NODE_SIZE + Math.round(Math.max(1F, tab.maxY - tab.minY + 1F) * GRID_SIZE);
+	}
+
+	private int getGraphOffsetX(@Nullable AdvancementData.TabData tab)
+	{
+		return (getCanvasWidth(tab) - getGraphWidth(tab)) / 2;
+	}
+
+	private int getGraphOffsetY(@Nullable AdvancementData.TabData tab)
+	{
+		return (getCanvasHeight(tab) - getGraphHeight(tab)) / 2;
 	}
 
 	private void drawGrid(int x, int y, @Nullable AdvancementData.TabData tab)
@@ -648,17 +714,19 @@ public class GuiSelectAdvancementMap extends GuiBase
 		}
 
 		Color4I line = Color4I.WHITE.withAlpha(12);
-		int canvasWidth = getCanvasWidth(tab);
-		int canvasHeight = getCanvasHeight(tab);
+		int graphX = getGraphOffsetX(tab);
+		int graphY = getGraphOffsetY(tab);
+		int graphWidth = getGraphWidth(tab);
+		int graphHeight = getGraphHeight(tab);
 
-		for (int gx = MAP_PADDING; gx <= canvasWidth - MAP_PADDING; gx += GRID_SIZE)
+		for (int gx = graphX; gx <= graphX + graphWidth; gx += GRID_SIZE)
 		{
-			line.draw(x + gx, y + MAP_PADDING, 1, canvasHeight - MAP_PADDING * 2);
+			line.draw(x + gx, y + graphY, 1, graphHeight);
 		}
 
-		for (int gy = MAP_PADDING; gy <= canvasHeight - MAP_PADDING; gy += GRID_SIZE)
+		for (int gy = graphY; gy <= graphY + graphHeight; gy += GRID_SIZE)
 		{
-			line.draw(x + MAP_PADDING, y + gy, canvasWidth - MAP_PADDING * 2, 1);
+			line.draw(x + graphX, y + gy, graphWidth, 1);
 		}
 	}
 

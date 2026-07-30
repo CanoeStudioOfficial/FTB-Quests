@@ -6,6 +6,7 @@ import com.feed_the_beast.ftblib.lib.config.ConfigValueInstance;
 import com.feed_the_beast.ftblib.lib.gui.IOpenableGui;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.icon.ItemIcon;
+import com.feed_the_beast.ftblib.lib.item.ItemStackSerializer;
 import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
@@ -272,12 +273,29 @@ public class ThaumcraftResearchTask extends Task
 		{
 			return getFocusIcon(icon.substring(6));
 		}
+		else if (icon.startsWith("item:"))
+		{
+			return getItemStringIcon(icon.substring(5));
+		}
 		else if (icon.endsWith(".png") || icon.endsWith(".jpg") || icon.indexOf('/') != -1)
 		{
 			return Icon.getIcon(icon);
 		}
 
-		return ItemIcon.getItemIcon(icon);
+		return getItemStringIcon(icon);
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static Icon getItemStringIcon(String icon)
+	{
+		ItemStack stack = ItemStackSerializer.parseItem(icon);
+
+		if (stack.isEmpty() && icon.indexOf(';') != -1)
+		{
+			stack = ItemStackSerializer.parseItem(icon.replace(';', ' '));
+		}
+
+		return stack.isEmpty() ? Icon.EMPTY : ItemIcon.getItemIcon(stack);
 	}
 
 	@SideOnly(Side.CLIENT)

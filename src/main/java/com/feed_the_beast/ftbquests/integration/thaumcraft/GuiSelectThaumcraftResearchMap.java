@@ -37,6 +37,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 	private static final int CATEGORY_WIDTH = 126;
 	private static final int SCROLL_BAR_SIZE = 12;
 	private static final int MAP_PADDING = 18;
+	private static final int DRAG_MARGIN = 96;
 	private static final int GRID_SIZE = 36;
 	private static final int NODE_SIZE = 24;
 
@@ -119,7 +120,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		{
 			ThaumcraftResearchData.CategoryData category = getCategory();
 			add(new Widget(this).setPosAndSize(0, 0, 1, 1));
-			add(new Widget(this).setPosAndSize(getCanvasWidth(category), getCanvasHeight(category), 1, 1));
+			add(new WidgetCanvasEnd(this));
 
 			for (ThaumcraftResearchData.EntryData data : category.entries)
 			{
@@ -137,7 +138,23 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 					ButtonResearchNode node = (ButtonResearchNode) widget;
 					widget.setPosAndSize(getNodeX(node.researchData), getNodeY(node.researchData), NODE_SIZE, NODE_SIZE);
 				}
+				else if (widget instanceof WidgetCanvasEnd)
+				{
+					widget.setPosAndSize(getCanvasWidth(getCategory()), getCanvasHeight(getCategory()), 1, 1);
+				}
 			}
+		}
+
+		@Override
+		public int getContentWidth()
+		{
+			return getCanvasWidth(getCategory()) + 1;
+		}
+
+		@Override
+		public int getContentHeight()
+		{
+			return getCanvasHeight(getCategory()) + 1;
 		}
 
 		@Override
@@ -210,6 +227,14 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		}
 	}
 
+	private class WidgetCanvasEnd extends Widget
+	{
+		private WidgetCanvasEnd(Panel panel)
+		{
+			super(panel);
+		}
+	}
+
 	private class ButtonResearchNode extends Button
 	{
 		private final ThaumcraftResearchData.EntryData researchData;
@@ -263,7 +288,9 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		public void draw(Theme theme, int x, int y, int w, int h)
 		{
 			drawBackground(theme, x, y, w, h);
+			GuiHelper.setupDrawing();
 			icon.draw(x + 4, y + 4, 16, 16);
+			GuiHelper.setupDrawing();
 
 			if (known)
 			{
@@ -411,6 +438,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		researchPanel.refreshWidgets();
 		categoryPanel.refreshWidgets();
 		alignWidgets();
+		centerSelectedResearch();
 	}
 
 	private ThaumcraftResearchData.CategoryData getCategory()
@@ -440,13 +468,6 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 			return;
 		}
 
-		if ((grabbed == 1 && !Widget.isMouseButtonDown(MouseButton.LEFT)) || (grabbed == 2 && !Widget.isMouseButtonDown(MouseButton.MIDDLE)))
-		{
-			grabbed = 0;
-			pressedNode = null;
-			return;
-		}
-
 		int mx = getMouseX();
 		int my = getMouseY();
 
@@ -457,7 +478,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 
 		if (dragged)
 		{
-			researchPanel.movePanelScroll(prevMouseX - mx, prevMouseY - my);
+			scrollPanelByDrag(researchPanel, prevMouseX - mx, prevMouseY - my);
 		}
 
 		prevMouseX = mx;
@@ -468,6 +489,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 	{
 		if (selectedResearch.isEmpty())
 		{
+			centerResearchPanel();
 			return;
 		}
 
@@ -480,6 +502,14 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 				return;
 			}
 		}
+
+		centerResearchPanel();
+	}
+
+	private void centerResearchPanel()
+	{
+		researchPanel.setScrollX(clampScroll((researchPanel.getContentWidth() - researchPanel.width) / 2D, researchPanel.getContentWidth() - researchPanel.width));
+		researchPanel.setScrollY(clampScroll((researchPanel.getContentHeight() - researchPanel.height) / 2D, researchPanel.getContentHeight() - researchPanel.height));
 	}
 
 	private double clampScroll(double value, double max)
@@ -492,40 +522,77 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		return Math.max(0D, Math.min(value, max));
 	}
 
+	private void scrollPanelByDrag(Panel panel, double dx, double dy)
+	{
+		if (panel.getContentWidth() > panel.width)
+		{
+			panel.setScrollX(clampScroll(panel.getScrollX() + dx, panel.getContentWidth() - panel.width));
+		}
+
+		if (panel.getContentHeight() > panel.height)
+		{
+			panel.setScrollY(clampScroll(panel.getScrollY() + dy, panel.getContentHeight() - panel.height));
+		}
+	}
+
 	private int getCanvasWidth(ThaumcraftResearchData.CategoryData category)
 	{
-		return MAP_PADDING * 2 + Math.max(1, category.maxColumn - category.minColumn + 1) * GRID_SIZE;
+		int viewportWidth = researchPanel == null ? 1 : researchPanel.width + DRAG_MARGIN * 2;
+		return Math.max(viewportWidth, MAP_PADDING * 2 + getGraphWidth(category));
 	}
 
 	private int getCanvasHeight(ThaumcraftResearchData.CategoryData category)
 	{
-		return MAP_PADDING * 2 + Math.max(1, category.maxRow - category.minRow + 1) * GRID_SIZE;
+		int viewportHeight = researchPanel == null ? 1 : researchPanel.height + DRAG_MARGIN * 2;
+		return Math.max(viewportHeight, MAP_PADDING * 2 + getGraphHeight(category));
 	}
 
 	private int getNodeX(ThaumcraftResearchData.EntryData data)
 	{
-		return MAP_PADDING + (data.entry.getDisplayColumn() - data.category.minColumn) * GRID_SIZE + (GRID_SIZE - NODE_SIZE) / 2;
+		return getGraphOffsetX(data.category) + (data.entry.getDisplayColumn() - data.category.minColumn) * GRID_SIZE + (GRID_SIZE - NODE_SIZE) / 2;
 	}
 
 	private int getNodeY(ThaumcraftResearchData.EntryData data)
 	{
-		return MAP_PADDING + (data.entry.getDisplayRow() - data.category.minRow) * GRID_SIZE + (GRID_SIZE - NODE_SIZE) / 2;
+		return getGraphOffsetY(data.category) + (data.entry.getDisplayRow() - data.category.minRow) * GRID_SIZE + (GRID_SIZE - NODE_SIZE) / 2;
+	}
+
+	private int getGraphWidth(ThaumcraftResearchData.CategoryData category)
+	{
+		return Math.max(1, category.maxColumn - category.minColumn + 1) * GRID_SIZE;
+	}
+
+	private int getGraphHeight(ThaumcraftResearchData.CategoryData category)
+	{
+		return Math.max(1, category.maxRow - category.minRow + 1) * GRID_SIZE;
+	}
+
+	private int getGraphOffsetX(ThaumcraftResearchData.CategoryData category)
+	{
+		return (getCanvasWidth(category) - getGraphWidth(category)) / 2;
+	}
+
+	private int getGraphOffsetY(ThaumcraftResearchData.CategoryData category)
+	{
+		return (getCanvasHeight(category) - getGraphHeight(category)) / 2;
 	}
 
 	private void drawGrid(int x, int y, ThaumcraftResearchData.CategoryData category)
 	{
 		Color4I line = Color4I.WHITE.withAlpha(14);
-		int canvasWidth = getCanvasWidth(category);
-		int canvasHeight = getCanvasHeight(category);
+		int graphX = getGraphOffsetX(category);
+		int graphY = getGraphOffsetY(category);
+		int graphWidth = getGraphWidth(category);
+		int graphHeight = getGraphHeight(category);
 
-		for (int gx = MAP_PADDING + GRID_SIZE / 2; gx <= canvasWidth - MAP_PADDING; gx += GRID_SIZE)
+		for (int gx = graphX + GRID_SIZE / 2; gx <= graphX + graphWidth; gx += GRID_SIZE)
 		{
-			line.draw(x + gx, y + MAP_PADDING, 1, canvasHeight - MAP_PADDING * 2);
+			line.draw(x + gx, y + graphY, 1, graphHeight);
 		}
 
-		for (int gy = MAP_PADDING + GRID_SIZE / 2; gy <= canvasHeight - MAP_PADDING; gy += GRID_SIZE)
+		for (int gy = graphY + GRID_SIZE / 2; gy <= graphY + graphHeight; gy += GRID_SIZE)
 		{
-			line.draw(x + MAP_PADDING, y + gy, canvasWidth - MAP_PADDING * 2, 1);
+			line.draw(x + graphX, y + gy, graphWidth, 1);
 		}
 	}
 
