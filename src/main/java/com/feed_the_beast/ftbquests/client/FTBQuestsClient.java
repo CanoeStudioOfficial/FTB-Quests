@@ -11,6 +11,8 @@ import com.feed_the_beast.ftblib.lib.gui.misc.GuiSelectItemStack;
 import com.feed_the_beast.ftblib.lib.util.StringUtils;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.FTBQuestsCommon;
+import com.feed_the_beast.ftbquests.integration.thaumcraft.GuiSelectThaumcraftResearch;
+import com.feed_the_beast.ftbquests.integration.thaumcraft.ThaumcraftIntegration;
 import com.feed_the_beast.ftbquests.net.MessageSetCustomIcon;
 import com.feed_the_beast.ftbquests.quest.QuestFile;
 import com.feed_the_beast.ftbquests.quest.ServerQuestFile;
@@ -40,6 +42,7 @@ import net.minecraftforge.client.settings.KeyConflictContext;
 import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraftforge.fluids.FluidRegistry;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 import org.lwjgl.input.Keyboard;
@@ -173,6 +176,11 @@ public class FTBQuestsClient extends FTBQuestsCommon
 			task.getConfig(task.createSubGroup(group));
 			new GuiEditConfig(group, (g1, sender) -> callback.accept(task)).openGui();
 		});
+
+		if (Loader.isModLoaded("thaumcraft") && ThaumcraftIntegration.RESEARCH_TASK != null)
+		{
+			ThaumcraftIntegration.RESEARCH_TASK.setGuiProvider((gui, quest, callback) -> new GuiSelectThaumcraftResearch(gui, quest, callback).openGui());
+		}
 	}
 
 	@Override

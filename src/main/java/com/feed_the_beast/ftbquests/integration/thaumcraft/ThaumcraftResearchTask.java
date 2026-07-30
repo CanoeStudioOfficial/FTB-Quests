@@ -1,6 +1,8 @@
 package com.feed_the_beast.ftbquests.integration.thaumcraft;
 
 import com.feed_the_beast.ftblib.lib.config.ConfigGroup;
+import com.feed_the_beast.ftblib.lib.icon.Icon;
+import com.feed_the_beast.ftblib.lib.icon.ItemIcon;
 import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
 import com.feed_the_beast.ftbquests.quest.Quest;
@@ -9,18 +11,29 @@ import com.feed_the_beast.ftbquests.quest.task.BooleanTaskData;
 import com.feed_the_beast.ftbquests.quest.task.Task;
 import com.feed_the_beast.ftbquests.quest.task.TaskData;
 import com.feed_the_beast.ftbquests.quest.task.TaskType;
+import net.minecraft.block.Block;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import thaumcraft.api.aspects.Aspect;
 import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.capabilities.ThaumcraftCapabilities;
+import thaumcraft.api.research.ResearchCategories;
+import thaumcraft.api.research.ResearchEntry;
+
+import javax.annotation.Nullable;
 
 public class ThaumcraftResearchTask extends Task
 {
+	private static final Icon THAUMONOMICON_ICON = Icon.getIcon("thaumcraft:items/thaumonomicon");
+
 	public String research = "";
 
 	public ThaumcraftResearchTask(Quest quest)
@@ -45,7 +58,7 @@ public class ThaumcraftResearchTask extends Task
 	public void readData(NBTTagCompound nbt)
 	{
 		super.readData(nbt);
-		research = nbt.getString("research");
+		setResearch(nbt.getString("research"));
 	}
 
 	@Override
@@ -59,7 +72,7 @@ public class ThaumcraftResearchTask extends Task
 	public void readNetData(DataIn data)
 	{
 		super.readNetData(data);
-		research = data.readString();
+		setResearch(data.readString());
 	}
 
 	@Override
@@ -67,18 +80,35 @@ public class ThaumcraftResearchTask extends Task
 	public void getConfig(ConfigGroup config)
 	{
 		super.getConfig(config);
-		config.addString("research", () -> research, v -> research = v.trim(), "").setDisplayName(new TextComponentTranslation("ftbquests.task.ftbquests.thaumcraft_research.research"));
+		config.addString("research", () -> research, this::setResearch, "").setDisplayName(new TextComponentTranslation("ftbquests.task.ftbquests.thaumcraft_research.research"));
 	}
 
 	@Override
 	public String getAltTitle()
 	{
-		if (research.isEmpty())
+		String researchKey = research.trim();
+
+		if (researchKey.isEmpty())
 		{
 			return super.getAltTitle();
 		}
 
-		return I18n.format("ftbquests.task.ftbquests.thaumcraft_research") + ": " + TextFormatting.DARK_PURPLE + research;
+		ResearchEntry entry = getDisplayResearch(researchKey);
+		String title = entry == null ? researchKey : getResearchName(entry);
+
+		if (entry != null && !entry.getKey().equals(researchKey))
+		{
+			title += " (" + researchKey + ")";
+		}
+
+		return I18n.format("ftbquests.task.ftbquests.thaumcraft_research") + ": " + TextFormatting.DARK_PURPLE + title;
+	}
+
+	@Override
+	public Icon getAltIcon()
+	{
+		ResearchEntry entry = getDisplayResearch(research.trim());
+		return entry == null ? super.getAltIcon() : getResearchIcon(entry);
 	}
 
 	@Override
@@ -91,6 +121,120 @@ public class ThaumcraftResearchTask extends Task
 	public TaskData createData(QuestData data)
 	{
 		return new Data(this, data);
+	}
+
+	public void setResearch(String value)
+	{
+		research = value == null ? "" : value.trim();
+		clearCachedData();
+	}
+
+	@Nullable
+	private static ResearchEntry getDisplayResearch(String researchKey)
+	{
+		ResearchEntry entry = ResearchCategories.getResearch(researchKey);
+
+		if (entry != null)
+		{
+			return entry;
+		}
+
+		int stageIndex = researchKey.indexOf('@');
+
+		if (stageIndex > 0 && researchKey.indexOf('&') == -1 && researchKey.indexOf('|') == -1)
+		{
+			return ResearchCategories.getResearch(researchKey.substring(0, stageIndex));
+		}
+
+		return null;
+	}
+
+	@SideOnly(Side.CLIENT)
+	public static String getResearchName(ResearchEntry entry)
+	{
+		String name = entry.getLocalizedName();
+
+		if (name == null || name.isEmpty())
+		{
+			name = entry.getName();
+		}
+
+		return name == null || name.isEmpty() ? entry.getKey() : name;
+	}
+
+	@SideOnly(Side.CLIENT)
+	public static Icon getResearchIcon(ResearchEntry entry)
+	{
+		if (entry != null && entry.getIcons() != null)
+		{
+			for (Object object : entry.getIcons())
+			{
+				Icon icon = getResearchIcon(object);
+
+				if (!icon.isEmpty())
+				{
+					return icon;
+				}
+			}
+		}
+
+		return THAUMONOMICON_ICON;
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static Icon getResearchIcon(Object object)
+	{
+		if (object instanceof Icon)
+		{
+			return (Icon) object;
+		}
+		else if (object instanceof ItemStack)
+		{
+			return ItemIcon.getItemIcon((ItemStack) object);
+		}
+		else if (object instanceof Item)
+		{
+			return ItemIcon.getItemIcon((Item) object);
+		}
+		else if (object instanceof Block)
+		{
+			return ItemIcon.getItemIcon((Block) object);
+		}
+		else if (object instanceof Aspect)
+		{
+			return getResourceIcon(((Aspect) object).getImage());
+		}
+		else if (object instanceof ResourceLocation)
+		{
+			return getResourceIcon((ResourceLocation) object);
+		}
+		else if (object instanceof String)
+		{
+			return getStringIcon((String) object);
+		}
+
+		return Icon.EMPTY;
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static Icon getResourceIcon(ResourceLocation location)
+	{
+		return location == null ? Icon.EMPTY : getStringIcon(location.toString());
+	}
+
+	@SideOnly(Side.CLIENT)
+	private static Icon getStringIcon(String icon)
+	{
+		if (icon.isEmpty())
+		{
+			return Icon.EMPTY;
+		}
+		else if (icon.endsWith(".png") || icon.endsWith(".jpg") || icon.indexOf('/') != -1)
+		{
+			return Icon.getIcon(icon);
+		}
+
+		return ItemIcon.getItemIcon(icon);
 	}
 
 	public static class Data extends BooleanTaskData<ThaumcraftResearchTask>

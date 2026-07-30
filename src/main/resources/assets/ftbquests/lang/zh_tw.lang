@@ -308,7 +308,11 @@ ftbquests.task.ftbquests.emc=EMC
 ftbquests.task.ftbquests.gamestage=遊戲階段
 
 ftbquests.task.ftbquests.thaumcraft_research=神秘研究
-ftbquests.task.ftbquests.thaumcraft_research.research=研究鍵名
+ftbquests.task.ftbquests.thaumcraft_research.research=研究鍵名/表示式
+ftbquests.task.ftbquests.thaumcraft_research.category=類別
+ftbquests.gui.select_thaumcraft_research=選擇神秘研究
+ftbquests.gui.thaumcraft_research.manual=手動輸入研究鍵名/表示式
+ftbquests.gui.thaumcraft_research.none=未找到 Thaumcraft 研究條目
 
 ftbquests.task.ftbquests.npc_quest=CustomNPCs 任務
 ftbquests.task.ftbquests.npc_quest.id=任務 ID
