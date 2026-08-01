@@ -4,6 +4,7 @@ import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
 import com.feed_the_beast.ftblib.lib.item.ItemStackSerializer;
 import com.feed_the_beast.ftblib.lib.net.MessageToServer;
+import com.feed_the_beast.ftblib.lib.config.EnumTristate;
 import com.feed_the_beast.ftblib.lib.net.NetworkWrapper;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.net.edit.FTBQuestsEditNetHandler;
@@ -12,6 +13,12 @@ import com.feed_the_beast.ftbquests.quest.Chapter;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.QuestFile;
 import com.feed_the_beast.ftbquests.quest.ServerQuestFile;
+import com.feed_the_beast.ftbquests.quest.task.ItemTask;
+import com.latmod.mods.itemfilters.api.IItemFilter;
+import com.latmod.mods.itemfilters.api.ItemFiltersAPI;
+import com.latmod.mods.itemfilters.filters.OreDictionaryFilter;
+import com.latmod.mods.itemfilters.item.ItemFilter;
+import com.latmod.mods.itemfilters.item.ItemFiltersItems;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.Item;
@@ -20,10 +27,12 @@ import net.minecraft.util.text.TextComponentTranslation;
 import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchCategory;
 import thaumcraft.api.research.ResearchEntry;
+import thaumcraft.api.research.ResearchStage;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -34,17 +43,35 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 
 	private String categoryKey;
 	private String categoryTitle;
+	private Map<String, String> researchTitles;
+
+	private static class ResearchItemRequirement
+	{
+		private final ItemStack item;
+		private final boolean crafted;
+		private long count;
+
+		private ResearchItemRequirement(ItemStack stack, boolean fromCrafting)
+		{
+			item = stack;
+			crafted = fromCrafting;
+			count = Math.max(1, stack.getCount());
+			item.setCount(1);
+		}
+	}
 
 	public MessageImportThaumcraftResearchCategory()
 	{
 		categoryKey = "";
 		categoryTitle = "";
+		researchTitles = new HashMap<>();
 	}
 
-	public MessageImportThaumcraftResearchCategory(String key, String title)
+	public MessageImportThaumcraftResearchCategory(String key, String title, Map<String, String> titles)
 	{
 		categoryKey = key == null ? "" : key;
 		categoryTitle = title == null ? "" : title;
+		researchTitles = titles == null ? new HashMap<>() : new HashMap<>(titles);
 	}
 
 	@Override
@@ -58,6 +85,13 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 	{
 		data.writeString(categoryKey);
 		data.writeString(categoryTitle);
+		data.writeVarInt(researchTitles.size());
+
+		for (Map.Entry<String, String> entry : researchTitles.entrySet())
+		{
+			data.writeString(entry.getKey());
+			data.writeString(entry.getValue());
+		}
 	}
 
 	@Override
@@ -65,6 +99,13 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 	{
 		categoryKey = data.readString();
 		categoryTitle = data.readString();
+		researchTitles = new HashMap<>();
+		int titleCount = data.readVarInt();
+
+		for (int i = 0; i < titleCount; i++)
+		{
+			researchTitles.put(data.readString(), data.readString());
+		}
 	}
 
 	@Override
@@ -83,7 +124,7 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 			return;
 		}
 
-		Chapter chapter = importCategory(category, categoryTitle);
+		Chapter chapter = importCategory(category, categoryTitle, researchTitles);
 
 		if (chapter == null)
 		{
@@ -97,7 +138,7 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 		new MessageImportQuestLineResponse(chapter, player.getUniqueID()).sendToAll();
 	}
 
-	private static Chapter importCategory(ResearchCategory category, String title)
+	private static Chapter importCategory(ResearchCategory category, String title, Map<String, String> titles)
 	{
 		ServerQuestFile file = ServerQuestFile.INSTANCE;
 
@@ -134,15 +175,34 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 		{
 			Quest quest = new Quest(chapter);
 			quest.id = newID(file, ids);
+			quest.title = getResearchTitle(entry, titles.get(entry.getKey()));
 			quest.icon = getResearchIconStack(entry);
 			quest.x = (entry.getDisplayColumn() - minColumn) * QUEST_SPACING;
 			quest.y = (entry.getDisplayRow() - minRow) * QUEST_SPACING;
 			quest.onCreated();
 
-			ThaumcraftResearchTask task = new ThaumcraftResearchTask(quest);
-			task.id = newID(file, ids);
-			task.research = entry.getKey();
-			task.onCreated();
+			List<ResearchItemRequirement> requirements = collectItemRequirements(entry);
+
+			if (requirements.isEmpty())
+			{
+				ThaumcraftResearchTask task = new ThaumcraftResearchTask(quest);
+				task.id = newID(file, ids);
+				task.research = entry.getKey();
+				task.onCreated();
+			}
+			else
+			{
+				for (ResearchItemRequirement requirement : requirements)
+				{
+					ItemTask task = new ItemTask(quest);
+					task.id = newID(file, ids);
+					task.items.add(requirement.item.copy());
+					task.count = requirement.count;
+					task.consumeItems = EnumTristate.FALSE;
+					task.onlyFromCrafting = requirement.crafted ? EnumTristate.TRUE : EnumTristate.FALSE;
+					task.onCreated();
+				}
+			}
 
 			quests.put(entry.getKey(), quest);
 		}
@@ -227,6 +287,107 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 		return title.isEmpty() ? (category.key == null || category.key.trim().isEmpty() ? "Thaumcraft Research" : category.key.trim()) : title;
 	}
 
+	private static String getResearchTitle(ResearchEntry entry, String title)
+	{
+		title = title == null ? "" : title.replace('\r', ' ').replace('\n', ' ').trim();
+
+		if (!title.isEmpty())
+		{
+			return title;
+		}
+
+		title = entry.getName();
+
+		if (title == null || title.trim().isEmpty())
+		{
+			title = entry.getKey();
+		}
+
+		return title == null ? "" : title.replace('\r', ' ').replace('\n', ' ').trim();
+	}
+
+	private static List<ResearchItemRequirement> collectItemRequirements(ResearchEntry entry)
+	{
+		ResearchStage[] stages = entry.getStages();
+
+		if (stages == null || stages.length == 0)
+		{
+			return new ArrayList<>();
+		}
+
+		Map<String, ResearchItemRequirement> requirements = new LinkedHashMap<>();
+
+		for (ResearchStage stage : stages)
+		{
+			if (stage == null)
+			{
+				continue;
+			}
+
+			addItemRequirements(requirements, stage.getObtain(), false);
+			addItemRequirements(requirements, stage.getCraft(), true);
+		}
+
+		return new ArrayList<>(requirements.values());
+	}
+
+	private static void addItemRequirements(Map<String, ResearchItemRequirement> requirements, Object[] objects, boolean crafted)
+	{
+		if (objects == null)
+		{
+			return;
+		}
+
+		for (Object object : objects)
+		{
+			ResearchItemRequirement requirement = getItemRequirement(object, crafted);
+
+			if (requirement == null || requirement.item.isEmpty())
+			{
+				continue;
+			}
+
+			String key = getRequirementKey(requirement);
+			ResearchItemRequirement existing = requirements.get(key);
+
+			if (existing == null)
+			{
+				requirements.put(key, requirement);
+			}
+			else
+			{
+				existing.count += requirement.count;
+			}
+		}
+	}
+
+	private static ResearchItemRequirement getItemRequirement(Object object, boolean crafted)
+	{
+		ItemStack stack = getIconStack(object);
+
+		if (!stack.isEmpty())
+		{
+			return new ResearchItemRequirement(stack.copy(), crafted);
+		}
+
+		if (object instanceof String)
+		{
+			stack = getOreDictionaryFilter((String) object);
+
+			if (!stack.isEmpty())
+			{
+				return new ResearchItemRequirement(stack, crafted);
+			}
+		}
+
+		return null;
+	}
+
+	private static String getRequirementKey(ResearchItemRequirement requirement)
+	{
+		return (requirement.crafted ? "craft:" : "obtain:") + requirement.item.serializeNBT().toString();
+	}
+
 	private static ItemStack getResearchIconStack(ResearchEntry entry)
 	{
 		if (entry.getIcons() != null)
@@ -288,6 +449,33 @@ public class MessageImportThaumcraftResearchCategory extends MessageToServer
 		}
 
 		return stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+	}
+
+	private static ItemStack getOreDictionaryFilter(String oreName)
+	{
+		oreName = oreName == null ? "" : oreName.trim();
+
+		if (oreName.startsWith("oredict:"))
+		{
+			oreName = oreName.substring(8);
+		}
+
+		if (oreName.isEmpty())
+		{
+			return ItemStack.EMPTY;
+		}
+
+		ItemStack oreFilter = new ItemStack(ItemFiltersItems.FILTER);
+		IItemFilter filter = ItemFiltersAPI.getFilter(oreFilter);
+
+		if (filter instanceof ItemFilter.ItemFilterData)
+		{
+			((ItemFilter.ItemFilterData) filter).filter = new OreDictionaryFilter();
+			((OreDictionaryFilter) ((ItemFilter.ItemFilterData) filter).filter).setValue(oreName);
+			return oreFilter.setStackDisplayName("Any " + oreName);
+		}
+
+		return ItemStack.EMPTY;
 	}
 
 	private static ItemStack getThaumonomiconStack()

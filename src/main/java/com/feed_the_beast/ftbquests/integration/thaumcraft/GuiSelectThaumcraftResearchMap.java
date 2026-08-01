@@ -28,7 +28,9 @@ import thaumcraft.api.capabilities.ThaumcraftCapabilities;
 import thaumcraft.api.research.ResearchEntry;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 @SideOnly(Side.CLIENT)
@@ -487,7 +489,19 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		}
 
 		GuiHelper.playClickSound();
-		openYesNo(I18n.format("ftbquests.gui.import_to_ftbq"), I18n.format("ftbquests.gui.import_to_ftbq.confirm_thaumcraft", category.name, category.entries.size()), () -> new MessageImportThaumcraftResearchCategory(category.key, category.name).sendToServer());
+		openYesNo(I18n.format("ftbquests.gui.import_to_ftbq"), I18n.format("ftbquests.gui.import_to_ftbq.confirm_thaumcraft", category.name, category.entries.size()), () -> new MessageImportThaumcraftResearchCategory(category.key, category.name, getResearchTitles(category)).sendToServer());
+	}
+
+	private Map<String, String> getResearchTitles(ThaumcraftResearchData.CategoryData category)
+	{
+		Map<String, String> titles = new HashMap<>();
+
+		for (ThaumcraftResearchData.EntryData entry : category.entries)
+		{
+			titles.put(entry.key, entry.name);
+		}
+
+		return titles;
 	}
 
 	private void updateDraggedMap()

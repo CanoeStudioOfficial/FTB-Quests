@@ -288,7 +288,7 @@ ftbquests.gui.advancement.in_progress=进行中
 ftbquests.gui.advancement.hidden=隐藏进度
 ftbquests.gui.import_to_ftbq=快速导入
 ftbquests.gui.import_to_ftbq.confirm_advancement=将“%s”导入为新的 FTB Quests 章节，并创建 %d 个进度任务？
-ftbquests.gui.import_to_ftbq.confirm_thaumcraft=将“%s”导入为新的 FTB Quests 章节，并创建 %d 个研究任务？
+ftbquests.gui.import_to_ftbq.confirm_thaumcraft=将“%s”导入为新的 FTB Quests 章节，并从 %d 个研究条目创建物品任务？
 ftbquests.gui.import_to_ftbq.empty=没有找到可导入的内容。
 ftbquests.gui.import_to_ftbq.failed=导入失败。
 
