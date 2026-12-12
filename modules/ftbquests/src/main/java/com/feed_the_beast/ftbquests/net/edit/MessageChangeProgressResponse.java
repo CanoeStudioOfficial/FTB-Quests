@@ -70,6 +70,11 @@ public class MessageChangeProgressResponse extends MessageToClient
 			if (t != null)
 			{
 				object.forceProgress(t, type, notifications);
+
+				if (t == ClientQuestFile.INSTANCE.self)
+				{
+					ClientQuestFile.refreshOpenGui();
+				}
 			}
 		}
 	}

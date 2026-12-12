@@ -170,6 +170,30 @@ public class StringUtils
 		return c > 0 && c < 256;
 	}
 
+	/**
+	 * CJK and other full-width characters, which render 9px wide in the default font
+	 */
+	public static boolean isFullWidthChar(char c)
+	{
+		return c >= 0x1100 && (c <= 0x115F || c == 0x2329 || c == 0x232A || (c >= 0x2E80 && c <= 0xA4CF && c != 0x303F) || (c >= 0xAC00 && c <= 0xD7A3) || (c >= 0xF900 && c <= 0xFAFF) || (c >= 0xFE30 && c <= 0xFE6F) || (c >= 0xFF00 && c <= 0xFF60) || (c >= 0xFFE0 && c <= 0xFFE6));
+	}
+
+	/**
+	 * Lower bound of the rendered width. FontRenderer under-reports width when the
+	 * unicode glyph page is not loaded yet, which clips CJK text in sized widgets.
+	 */
+	public static int getEstimatedStringWidth(String text)
+	{
+		int width = 0;
+
+		for (int i = 0; i < text.length(); i++)
+		{
+			width += isFullWidthChar(text.charAt(i)) ? 9 : 4;
+		}
+
+		return width;
+	}
+
 	public static boolean isTextChar(char c, boolean onlyAZ09)
 	{
 		return isASCIIChar(c) && (c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || !onlyAZ09 && (ALLOWED_TEXT_CHARS.indexOf(c) != -1));

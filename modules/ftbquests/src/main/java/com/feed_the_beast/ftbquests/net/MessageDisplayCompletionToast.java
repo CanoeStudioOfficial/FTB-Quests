@@ -58,9 +58,7 @@ public class MessageDisplayCompletionToast extends MessageToClient
 				Minecraft.getMinecraft().getToastGui().add(new ToastQuestObject(object));
 			}
 
-			ClientQuestFile.INSTANCE.questTreeGui.questPanel.refreshWidgets();
-			ClientQuestFile.INSTANCE.questTreeGui.chapterPanel.refreshWidgets();
-			ClientQuestFile.INSTANCE.questTreeGui.viewQuestPanel.refreshWidgets();
+			ClientQuestFile.refreshOpenGui();
 		}
 	}
 }

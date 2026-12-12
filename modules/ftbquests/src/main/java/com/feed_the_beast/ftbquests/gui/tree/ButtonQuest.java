@@ -375,6 +375,11 @@ public class ButtonQuest extends Button
 
 		int r = quest.getUnclaimedRewards(Minecraft.getMinecraft().player.getUniqueID(), treeGui.file.self, true);
 
+		if (r > 0 || quest.optional || quest.canRepeat)
+		{
+			list.blankLine();
+		}
+
 		if (r > 0)
 		{
 			list.add(I18n.format("ftbquests.gui.collect_rewards", TextFormatting.GOLD.toString() + r));

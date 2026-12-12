@@ -140,6 +140,27 @@ public class ClientQuestFile extends QuestFile
 		return editingMode;
 	}
 
+	public static void refreshOpenGui()
+	{
+		if (!exists())
+		{
+			return;
+		}
+
+		GuiQuestTree gui = ClientUtils.getCurrentGuiAs(GuiQuestTree.class);
+
+		if (gui == null)
+		{
+			return;
+		}
+
+		gui.chapterPanel.refreshWidgets();
+		gui.questPanel.refreshWidgets();
+		gui.viewQuestPanel.refreshWidgets();
+		gui.otherButtonsTopPanel.refreshWidgets();
+		gui.otherButtonsBottomPanel.refreshWidgets();
+	}
+
 	public void refreshGui()
 	{
 		clearCachedData();

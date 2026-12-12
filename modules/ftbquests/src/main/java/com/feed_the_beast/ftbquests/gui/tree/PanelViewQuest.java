@@ -4,6 +4,7 @@ import com.feed_the_beast.ftblib.lib.gui.BlankPanel;
 import com.feed_the_beast.ftblib.lib.gui.Button;
 import com.feed_the_beast.ftblib.lib.gui.ColorWidget;
 import com.feed_the_beast.ftblib.lib.gui.ContextMenuItem;
+import com.feed_the_beast.ftblib.lib.gui.GuiHelper;
 import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.gui.SimpleButton;
 import com.feed_the_beast.ftblib.lib.gui.TextField;
@@ -14,8 +15,6 @@ import com.feed_the_beast.ftblib.lib.gui.WidgetVerticalSpace;
 import com.feed_the_beast.ftblib.lib.gui.misc.CompactGridLayout;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
-import com.feed_the_beast.ftblib.lib.util.StringJoiner;
-import com.feed_the_beast.ftblib.lib.util.StringUtils;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.quest.Quest;
@@ -89,7 +88,7 @@ public class PanelViewQuest extends Panel
 		titleField.setSpacing(9);
 		titleField.setColor(ThemeProperties.QUEST_VIEW_TITLE.get());
 		titleField.setText(quest.getTitle());
-		titleField.setWidth(MathHelper.clamp(titleField.width, 150, 500));
+		titleField.setWidth(MathHelper.clamp(Math.max(titleField.width, GuiHelper.getStringWidth(gui.getTheme(), quest.getTitle())), 150, 500));
 		add(titleField);
 
 		int w = Math.max(200, titleField.width + 54);
@@ -281,7 +280,10 @@ public class PanelViewQuest extends Panel
 				panelText.add(new WidgetVerticalSpace(panelText, 7));
 			}
 
-			panelText.add(new TextField(panelText).setMaxWidth(panelText.width).setSpacing(9).setText(StringUtils.addFormatting(StringJoiner.with('\n').joinStrings(quest.getDescription()))));
+			for (String line : quest.getDescription())
+			{
+				DescriptionImage.addLine(panelText, line);
+			}
 		}
 
 		if (showText && !quest.guidePage.isEmpty())

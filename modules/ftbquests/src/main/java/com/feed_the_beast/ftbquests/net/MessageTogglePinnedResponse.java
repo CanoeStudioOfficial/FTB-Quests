@@ -57,12 +57,7 @@ public class MessageTogglePinnedResponse extends MessageToClient
 				ClientQuestFile.INSTANCE.pinnedQuests.add(id);
 			}
 
-			ClientQuestFile.INSTANCE.questTreeGui.otherButtonsBottomPanel.refreshWidgets();
-
-			if (ClientQuestFile.INSTANCE.questTreeGui.viewQuestPanel != null)
-			{
-				ClientQuestFile.INSTANCE.questTreeGui.viewQuestPanel.refreshWidgets();
-			}
+			ClientQuestFile.refreshOpenGui();
 		}
 	}
 }

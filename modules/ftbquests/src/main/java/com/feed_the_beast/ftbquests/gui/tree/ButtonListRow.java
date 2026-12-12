@@ -1,6 +1,7 @@
 package com.feed_the_beast.ftbquests.gui.tree;
 
 import com.feed_the_beast.ftblib.lib.gui.Button;
+import com.feed_the_beast.ftblib.lib.gui.GuiHelper;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.TooltipList;
@@ -30,7 +31,7 @@ public abstract class ButtonListRow extends Button
 
 	public int getActualWidth()
 	{
-		return getTheme().getStringWidth(getTitle()) + 20;
+		return GuiHelper.getStringWidth(getTheme(), getTitle()) + 20 + (icon.isEmpty() ? 0 : 12);
 	}
 
 	@Override

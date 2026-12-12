@@ -67,6 +67,11 @@ public class MessageChangedTeam extends MessageToClient
 			if (player.equals(Minecraft.getMinecraft().player.getUniqueID()))
 			{
 				ClientQuestFile.INSTANCE.self = ClientQuestFile.INSTANCE.getData(team);
+
+				if (ClientQuestFile.INSTANCE.self != null)
+				{
+					ClientQuestFile.refreshOpenGui();
+				}
 			}
 		}
 	}

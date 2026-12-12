@@ -66,7 +66,7 @@ public class ButtonReward extends Button
 				}
 			}
 
-			list.add("");
+			list.blankLine();
 			reward.addMouseOverText(list);
 			list.add(TextFormatting.BLUE.toString() + TextFormatting.UNDERLINE + I18n.format("ftbquests.reward.team_reward"));
 		}

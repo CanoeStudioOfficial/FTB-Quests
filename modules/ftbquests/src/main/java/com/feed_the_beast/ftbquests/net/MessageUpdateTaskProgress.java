@@ -66,6 +66,11 @@ public class MessageUpdateTaskProgress extends MessageToClient
 			{
 				ClientQuestFile.INSTANCE.clearCachedProgress();
 				data.getTaskData(qtask).setProgress(progress);
+
+				if (data == ClientQuestFile.INSTANCE.self)
+				{
+					ClientQuestFile.refreshOpenGui();
+				}
 			}
 		}
 	}

@@ -1,12 +1,10 @@
 package com.feed_the_beast.ftbquests.net;
 
-import com.feed_the_beast.ftblib.lib.client.ClientUtils;
 import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
 import com.feed_the_beast.ftblib.lib.net.MessageToClient;
 import com.feed_the_beast.ftblib.lib.net.NetworkWrapper;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
-import com.feed_the_beast.ftbquests.gui.tree.GuiQuestTree;
 import com.feed_the_beast.ftbquests.quest.QuestData;
 import com.feed_the_beast.ftbquests.quest.reward.Reward;
 import net.minecraftforge.fml.relauncher.Side;
@@ -81,13 +79,7 @@ public class MessageClaimRewardResponse extends MessageToClient
 
 			if (data == ClientQuestFile.INSTANCE.self)
 			{
-				GuiQuestTree treeGui = ClientUtils.getCurrentGuiAs(GuiQuestTree.class);
-
-				if (treeGui != null)
-				{
-					treeGui.viewQuestPanel.refreshWidgets();
-					treeGui.otherButtonsTopPanel.refreshWidgets();
-				}
+				ClientQuestFile.refreshOpenGui();
 			}
 		}
 	}
