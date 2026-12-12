@@ -3,9 +3,9 @@ package com.feed_the_beast.ftbquests.gui.tree;
 import com.feed_the_beast.ftblib.lib.gui.Button;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 
 import javax.annotation.Nullable;
-import java.util.List;
 
 /**
  * Base class for all rows in the chapter list
@@ -34,7 +34,7 @@ public abstract class ButtonListRow extends Button
 	}
 
 	@Override
-	public void addMouseOverText(List<String> list)
+	public void addMouseOverText(TooltipList list)
 	{
 	}
 

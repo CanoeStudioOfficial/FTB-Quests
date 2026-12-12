@@ -56,6 +56,7 @@ public abstract class GuiBase extends Panel implements IOpenableGui
 	public boolean fixUnicode;
 	private GuiScreen prevScreen;
 	public Panel contextMenu = null;
+	public ModalPanel modalPanel = null;
 
 	public GuiBase()
 	{
@@ -252,7 +253,11 @@ public abstract class GuiBase extends Panel implements IOpenableGui
 		isMouseOver = checkMouseOver(mouseX, mouseY);
 		setOffset(true);
 
-		if (contextMenu != null)
+		if (modalPanel != null)
+		{
+			modalPanel.updateMouseOver(mouseX, mouseY);
+		}
+		else if (contextMenu != null)
 		{
 			contextMenu.updateMouseOver(mouseX, mouseY);
 		}
@@ -372,6 +377,17 @@ public abstract class GuiBase extends Panel implements IOpenableGui
 	@Override
 	public boolean keyPressed(int key, char keyChar)
 	{
+		if (modalPanel != null)
+		{
+			if (key == Keyboard.KEY_ESCAPE)
+			{
+				modalPanel.cancel();
+				return true;
+			}
+
+			return modalPanel.keyPressed(key, keyChar);
+		}
+
 		if (super.keyPressed(key, keyChar))
 		{
 			return true;
@@ -549,11 +565,13 @@ public abstract class GuiBase extends Panel implements IOpenableGui
 
 	public final void openYesNo(String title, String desc, Runnable callback)
 	{
-		openYesNoFull(title, desc, result -> {
-			if (result)
-			{
-				callback.run();
-			}
-		});
+		openModal(title, desc, callback, null);
+	}
+
+	public ModalPanel openModal(String title, String desc, @Nullable Runnable onAccept, @Nullable Runnable onCancel)
+	{
+		ModalPanel panel = new ModalPanel(this, title, desc, onAccept, onCancel);
+		panel.open();
+		return panel;
 	}
 }

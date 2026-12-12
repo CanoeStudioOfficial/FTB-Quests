@@ -1,5 +1,6 @@
 package com.feed_the_beast.ftblib.lib.gui;
 
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.renderer.GlStateManager;
@@ -11,8 +12,6 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author LatvianModder
@@ -21,7 +20,7 @@ public class GuiContainerWrapper extends GuiContainer implements IGuiWrapper
 {
 	private GuiBase wrappedGui;
 	private boolean drawSlots = true;
-	private List<String> tempTextList = new ArrayList<>();
+	private TooltipList tempTextList = new TooltipList();
 
 	public GuiContainerWrapper(GuiBase g, Container c)
 	{

@@ -1,5 +1,6 @@
 package com.feed_the_beast.ftblib.lib.gui;
 
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.client.renderer.GlStateManager;
 
@@ -28,7 +29,7 @@ public class CheckBoxList extends Button
 			GuiHelper.playClickSound();
 		}
 
-		public void addMouseOverText(List<String> list)
+		public void addMouseOverText(TooltipList list)
 		{
 		}
 
@@ -136,7 +137,7 @@ public class CheckBoxList extends Button
 	}
 
 	@Override
-	public void addMouseOverText(List<String> list)
+	public void addMouseOverText(TooltipList list)
 	{
 	}
 

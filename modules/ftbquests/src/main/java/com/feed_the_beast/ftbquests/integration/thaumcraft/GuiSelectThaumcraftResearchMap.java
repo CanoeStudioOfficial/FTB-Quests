@@ -15,6 +15,7 @@ import com.feed_the_beast.ftblib.lib.gui.Widget;
 import com.feed_the_beast.ftblib.lib.gui.WidgetLayout;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
 import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
@@ -95,7 +96,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		}
 
 		@Override
-		public void addMouseOverText(List<String> list)
+		public void addMouseOverText(TooltipList list)
 		{
 			ThaumcraftResearchData.CategoryData category = categories.get(index);
 			list.add(TextFormatting.YELLOW + category.name);
@@ -251,7 +252,7 @@ public class GuiSelectThaumcraftResearchMap extends GuiBase
 		}
 
 		@Override
-		public void addMouseOverText(List<String> list)
+		public void addMouseOverText(TooltipList list)
 		{
 			list.add(TextFormatting.YELLOW + researchData.name);
 			list.add(TextFormatting.GRAY + I18n.format("ftbquests.task.ftbquests.thaumcraft_research.research") + ": " + TextFormatting.DARK_GRAY + researchData.key);

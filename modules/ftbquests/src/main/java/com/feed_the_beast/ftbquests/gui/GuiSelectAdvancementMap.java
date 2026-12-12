@@ -17,6 +17,7 @@ import com.feed_the_beast.ftblib.lib.gui.WidgetLayout;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfigValue;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
 import com.feed_the_beast.ftbquests.net.edit.MessageImportAdvancementTab;
@@ -108,7 +109,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 		}
 
 		@Override
-		public void addMouseOverText(List<String> list)
+		public void addMouseOverText(TooltipList list)
 		{
 			AdvancementData.TabData tab = tabs.get(index);
 			list.add(TextFormatting.YELLOW + tab.name);
@@ -265,7 +266,7 @@ public class GuiSelectAdvancementMap extends GuiBase
 		}
 
 		@Override
-		public void addMouseOverText(List<String> list)
+		public void addMouseOverText(TooltipList list)
 		{
 			list.add(getFrameColor() + advancementData.name);
 			list.add(TextFormatting.GRAY + I18n.format("ftbquests.task.ftbquests.advancement") + ": " + TextFormatting.DARK_GRAY + advancementData.id);

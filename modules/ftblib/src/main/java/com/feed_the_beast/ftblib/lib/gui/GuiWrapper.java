@@ -1,6 +1,7 @@
 package com.feed_the_beast.ftblib.lib.gui;
 
 import com.feed_the_beast.ftblib.integration.FTBLibJEIIntegration;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.item.ItemStack;
@@ -10,8 +11,6 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * @author LatvianModder
@@ -19,7 +18,7 @@ import java.util.List;
 public class GuiWrapper extends GuiScreen implements IGuiWrapper
 {
 	private GuiBase wrappedGui;
-	private List<String> tempTextList = new ArrayList<>();
+	private TooltipList tempTextList = new TooltipList();
 
 	public GuiWrapper(GuiBase g)
 	{

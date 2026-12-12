@@ -2,10 +2,10 @@ package com.feed_the_beast.ftblib.lib.gui;
 
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.StringUtils;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 
 import javax.annotation.Nullable;
-import java.util.List;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -39,7 +39,7 @@ public class ContextMenuItem implements Comparable<ContextMenuItem>
 		callback = c;
 	}
 
-	public void addMouseOverText(List<String> list)
+	public void addMouseOverText(TooltipList list)
 	{
 	}
 

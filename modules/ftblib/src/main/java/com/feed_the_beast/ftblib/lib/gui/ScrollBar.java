@@ -1,11 +1,10 @@
 package com.feed_the_beast.ftblib.lib.gui;
 
 import com.feed_the_beast.ftblib.lib.math.MathUtils;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextFormatting;
-
-import java.util.List;
 
 public class ScrollBar extends Widget
 {
@@ -106,7 +105,7 @@ public class ScrollBar extends Widget
 	}
 
 	@Override
-	public void addMouseOverText(List<String> list)
+	public void addMouseOverText(TooltipList list)
 	{
 		if (showValueOnMouseOver())
 		{

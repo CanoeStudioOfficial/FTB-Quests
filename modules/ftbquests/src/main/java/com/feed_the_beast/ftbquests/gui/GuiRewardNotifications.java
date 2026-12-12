@@ -11,6 +11,7 @@ import com.feed_the_beast.ftblib.lib.gui.WrappedIngredient;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.StringUtils;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.quest.QuestShape;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
@@ -40,7 +41,7 @@ public class GuiRewardNotifications extends GuiBase implements IRewardListenerGu
 		}
 
 		@Override
-		public void addMouseOverText(List<String> list)
+		public void addMouseOverText(TooltipList list)
 		{
 			if (!key.title.isEmpty())
 			{

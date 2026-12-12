@@ -16,6 +16,7 @@ public interface ThemeProperties
 	//Main GUI
 	IconProperty BACKGROUND = new IconProperty("background");
 	IconProperty CHAPTER_PANEL_BACKGROUND = new IconProperty("chapter_panel_background");
+	IconProperty KEY_REFERENCE_BACKGROUND = new IconProperty("key_reference_background");
 	ColorProperty SELECTED_HILITE_1 = new ColorProperty("selected_chapter_highlight_1");
 	ColorProperty SELECTED_HILITE_2 = new ColorProperty("selected_chapter_highlight_2");
 	StringProperty EXTRA_QUEST_SHAPES = new StringProperty("extra_quest_shapes");

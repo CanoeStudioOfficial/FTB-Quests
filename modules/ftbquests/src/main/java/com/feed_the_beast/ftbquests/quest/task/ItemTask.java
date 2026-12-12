@@ -12,6 +12,7 @@ import com.feed_the_beast.ftblib.lib.io.Bits;
 import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
 import com.feed_the_beast.ftblib.lib.util.StringJoiner;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.NameMap;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.gui.tree.GuiValidItems;
@@ -422,7 +423,7 @@ public class ItemTask extends Task implements Predicate<ItemStack>
 
 	@Override
 	@SideOnly(Side.CLIENT)
-	public void addMouseOverText(List<String> list, @Nullable TaskData data)
+	public void addMouseOverText(TooltipList list, @Nullable TaskData data)
 	{
 		if (consumesResources())
 		{

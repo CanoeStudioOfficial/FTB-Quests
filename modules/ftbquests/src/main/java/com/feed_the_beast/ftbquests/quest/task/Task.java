@@ -6,6 +6,7 @@ import com.feed_the_beast.ftblib.lib.gui.GuiHelper;
 import com.feed_the_beast.ftblib.lib.gui.WrappedIngredient;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.StringUtils;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftbquests.events.CustomTaskEvent;
 import com.feed_the_beast.ftbquests.events.ObjectCompletedEvent;
 import com.feed_the_beast.ftbquests.gui.tree.GuiQuestTree;
@@ -229,7 +230,7 @@ public abstract class Task extends QuestObject
 	}
 
 	@SideOnly(Side.CLIENT)
-	public void addMouseOverText(List<String> list, @Nullable TaskData data)
+	public void addMouseOverText(TooltipList list, @Nullable TaskData data)
 	{
 		if (consumesResources())
 		{

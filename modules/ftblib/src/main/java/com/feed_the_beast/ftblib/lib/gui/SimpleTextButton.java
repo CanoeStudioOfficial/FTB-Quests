@@ -1,8 +1,7 @@
 package com.feed_the_beast.ftblib.lib.gui;
 
 import com.feed_the_beast.ftblib.lib.icon.Icon;
-
-import java.util.List;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 
 /**
  * @author LatvianModder
@@ -41,7 +40,7 @@ public abstract class SimpleTextButton extends Button
 	}
 
 	@Override
-	public void addMouseOverText(List<String> list)
+	public void addMouseOverText(TooltipList list)
 	{
 		if (getGui().getTheme().getStringWidth(getTitle()) + (hasIcon() ? 28 : 8) > width)
 		{

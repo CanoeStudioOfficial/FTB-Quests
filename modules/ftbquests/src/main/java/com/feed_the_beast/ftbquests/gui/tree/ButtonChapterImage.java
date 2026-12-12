@@ -8,6 +8,7 @@ import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfig;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
@@ -87,7 +88,7 @@ public class ButtonChapterImage extends Button
 			})
 			{
 				@Override
-				public void addMouseOverText(List<String> list)
+				public void addMouseOverText(TooltipList list)
 				{
 					list.add(TextFormatting.DARK_GRAY + I18n.format("ftbquests.gui.move_tooltip"));
 				}
@@ -120,7 +121,7 @@ public class ButtonChapterImage extends Button
 	}
 
 	@Override
-	public void addMouseOverText(List<String> list)
+	public void addMouseOverText(TooltipList list)
 	{
 		for (String s : chapterImage.hover)
 		{

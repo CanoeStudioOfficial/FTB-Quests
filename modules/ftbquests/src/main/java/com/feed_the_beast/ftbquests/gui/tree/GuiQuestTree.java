@@ -14,6 +14,7 @@ import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.Widget;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.math.MathUtils;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
@@ -233,7 +234,7 @@ public class GuiQuestTree extends GuiBase
 					list.add(new ContextMenuItem(name, inst.getIcon(), null)
 					{
 						@Override
-						public void addMouseOverText(List<String> list)
+						public void addMouseOverText(TooltipList list)
 						{
 							list.add(inst.getValue().getStringForGUI().getFormattedText());
 						}
@@ -294,7 +295,7 @@ public class GuiQuestTree extends GuiBase
 		contextMenu.add(new ContextMenuItem(I18n.format("ftbquests.gui.copy_id"), ThemeProperties.WIKI_ICON.get(), () -> setClipboardString(QuestObjectBase.getCodeString(object)))
 		{
 			@Override
-			public void addMouseOverText(List<String> list)
+			public void addMouseOverText(TooltipList list)
 			{
 				list.add(QuestObjectBase.getCodeString(object));
 			}

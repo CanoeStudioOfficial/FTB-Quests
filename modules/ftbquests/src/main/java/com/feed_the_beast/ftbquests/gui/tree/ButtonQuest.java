@@ -10,6 +10,7 @@ import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.Widget;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
+import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
 import com.feed_the_beast.ftbquests.net.edit.MessageCreateObject;
@@ -248,7 +249,7 @@ public class ButtonQuest extends Button
 				})
 				{
 					@Override
-					public void addMouseOverText(List<String> list)
+					public void addMouseOverText(TooltipList list)
 					{
 						list.add(TextFormatting.DARK_GRAY + I18n.format("ftbquests.gui.move_tooltip"));
 					}
@@ -344,7 +345,7 @@ public class ButtonQuest extends Button
 	}
 
 	@Override
-	public void addMouseOverText(List<String> list)
+	public void addMouseOverText(TooltipList list)
 	{
 		if (isShiftKeyDown() && isCtrlKeyDown())
 		{
