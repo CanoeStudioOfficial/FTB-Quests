@@ -57,9 +57,10 @@ public class GuiQuestTree extends GuiBase
 	public final PanelQuests questPanel;
 	public final PanelOtherButtonsBottom otherButtonsBottomPanel;
 	public final PanelOtherButtonsTop otherButtonsTopPanel;
-	public final PanelChapterHover chapterHoverPanel;
+	public final ButtonExpandChapters expandChaptersButton;
 	public final PanelViewQuest viewQuestPanel;
 	public boolean movingObjects = false;
+	public boolean selectionBox = false;
 	public int zoom = 16;
 	public long lastShiftPress = 0L;
 	public static boolean grid = false;
@@ -75,7 +76,7 @@ public class GuiQuestTree extends GuiBase
 		questPanel = new PanelQuests(this);
 		otherButtonsBottomPanel = new PanelOtherButtonsBottom(this);
 		otherButtonsTopPanel = new PanelOtherButtonsTop(this);
-		chapterHoverPanel = new PanelChapterHover(this);
+		expandChaptersButton = new ButtonExpandChapters(this);
 		viewQuestPanel = new PanelViewQuest(this);
 
 		selectChapter(null);
@@ -91,11 +92,11 @@ public class GuiQuestTree extends GuiBase
 	public void addWidgets()
 	{
 		QuestTheme.currentObject = selectedChapter;
-		add(chapterPanel);
 		add(questPanel);
+		add(chapterPanel);
+		add(expandChaptersButton);
 		add(otherButtonsBottomPanel);
 		add(otherButtonsTopPanel);
-		add(chapterHoverPanel);
 		add(viewQuestPanel);
 	}
 
@@ -106,6 +107,7 @@ public class GuiQuestTree extends GuiBase
 		otherButtonsBottomPanel.alignWidgets();
 		otherButtonsTopPanel.alignWidgets();
 		chapterPanel.alignWidgets();
+		expandChaptersButton.setPosAndSize(0, 0, 20, height);
 	}
 
 	@Override
@@ -494,8 +496,11 @@ public class GuiQuestTree extends GuiBase
 		Color4I borderColor = ThemeProperties.WIDGET_BORDER.get(selectedChapter);
 		Color4I backgroundColor = ThemeProperties.WIDGET_BACKGROUND.get(selectedChapter);
 
-		borderColor.draw(x + pw - 1, y + 1, 1, h - 2);
-		backgroundColor.draw(x + 1, y + 1, pw - 2, h - 2);
+		if (!chapterPanel.isExpanded())
+		{
+			borderColor.draw(x + pw - 1, y + 1, 1, h - 2);
+			backgroundColor.draw(x + 1, y + 1, pw - 2, h - 2);
+		}
 
 		borderColor.draw(x + w - pw, y + 1, 1, h - 2);
 		backgroundColor.draw(x + w - pw + 1, y + 1, pw - 2, h - 2);
@@ -505,26 +510,79 @@ public class GuiQuestTree extends GuiBase
 			int mx = getMouseX();
 			int my = getMouseY();
 
-			if (scrollWidth > questPanel.width)
+			if (selectionBox)
 			{
-				questPanel.setScrollX(Math.max(Math.min(questPanel.getScrollX() + (prevMouseX - mx), scrollWidth - questPanel.width), 0));
+				int boxX = Math.min(prevMouseX, mx);
+				int boxY = Math.min(prevMouseY, my);
+				int boxW = Math.abs(mx - prevMouseX);
+				int boxH = Math.abs(my - prevMouseY);
+				GuiHelper.drawHollowRect(boxX, boxY, boxW, boxH, Color4I.DARK_GRAY, false);
+				Color4I.DARK_GRAY.withAlpha(40).draw(boxX, boxY, boxW, boxH);
 			}
 			else
 			{
-				questPanel.setScrollX((scrollWidth - questPanel.width) / 2);
-			}
+				if (scrollWidth > questPanel.width)
+				{
+					questPanel.setScrollX(Math.max(Math.min(questPanel.getScrollX() + (prevMouseX - mx), scrollWidth - questPanel.width), 0));
+				}
+				else
+				{
+					questPanel.setScrollX((scrollWidth - questPanel.width) / 2);
+				}
 
-			if (scrollHeight > questPanel.height)
-			{
-				questPanel.setScrollY(Math.max(Math.min(questPanel.getScrollY() + (prevMouseY - my), scrollHeight - questPanel.height), 0));
-			}
-			else
-			{
-				questPanel.setScrollY((scrollHeight - questPanel.height) / 2);
-			}
+				if (scrollHeight > questPanel.height)
+				{
+					questPanel.setScrollY(Math.max(Math.min(questPanel.getScrollY() + (prevMouseY - my), scrollHeight - questPanel.height), 0));
+				}
+				else
+				{
+					questPanel.setScrollY((scrollHeight - questPanel.height) / 2);
+				}
 
-			prevMouseX = mx;
-			prevMouseY = my;
+				prevMouseX = mx;
+				prevMouseY = my;
+			}
+		}
+	}
+
+	public void selectAllQuestsInBox(int mouseX, int mouseY, double scrollX, double scrollY)
+	{
+		int x1 = Math.min(prevMouseX, mouseX);
+		int x2 = Math.max(prevMouseX, mouseX);
+		int y1 = Math.min(prevMouseY, mouseY);
+		int y2 = Math.max(prevMouseY, mouseY);
+
+		if (!isCtrlKeyDown())
+		{
+			selectedObjects.clear();
+		}
+
+		for (Widget w : questPanel.widgets)
+		{
+			int wx = (int) (w.getX() - scrollX);
+			int wy = (int) (w.getY() - scrollY);
+
+			if (wx >= x1 && wx <= x2 && wy >= y1 && wy <= y2)
+			{
+				if (w instanceof ButtonQuest)
+				{
+					Movable movable = ((ButtonQuest) w).quest;
+
+					if (!selectedObjects.contains(movable))
+					{
+						selectedObjects.add(movable);
+					}
+				}
+				else if (w instanceof ButtonChapterImage)
+				{
+					Movable movable = ((ButtonChapterImage) w).chapterImage;
+
+					if (!selectedObjects.contains(movable))
+					{
+						selectedObjects.add(movable);
+					}
+				}
+			}
 		}
 	}
 
@@ -550,8 +608,6 @@ public class GuiQuestTree extends GuiBase
 
 	public void open(@Nullable QuestObject object, boolean focus)
 	{
-		Chapter c = chapterHoverPanel.chapter == null ? null : chapterHoverPanel.chapter.chapter;
-
 		if (object instanceof Chapter)
 		{
 			selectChapter((Chapter) object);
@@ -576,20 +632,6 @@ public class GuiQuestTree extends GuiBase
 		}
 
 		openGui();
-
-		if (c != null)
-		{
-			for (Widget widget : chapterPanel.widgets)
-			{
-				if (widget instanceof ButtonChapter && c == ((ButtonChapter) widget).chapter)
-				{
-					chapterHoverPanel.chapter = (ButtonChapter) widget;
-					chapterHoverPanel.refreshWidgets();
-					chapterHoverPanel.updateMouseOver(getMouseX(), getMouseY());
-					break;
-				}
-			}
-		}
 	}
 
 	@Override

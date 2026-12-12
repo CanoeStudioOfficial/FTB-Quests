@@ -273,11 +273,11 @@ public class PanelQuests extends Panel
 				}
 				else
 				{
-					Color4I c = Color4I.hsb(button.quest.id / 1000F, 0.2F, unavailable ? 0.3F : 0.8F);
+					Color4I c = (unavailable ? ThemeProperties.DEPENDENCY_LINE_UNAVAILABLE_COLOR : ThemeProperties.DEPENDENCY_LINE_UNCOMPLETED_COLOR).get(treeGui.selectedChapter);
 					r = c.redi();
 					g = c.greeni();
 					b = c.bluei();
-					a = 180;
+					a = c.alphai();
 				}
 
 				double sx = widget.getX() + widget.width / 2D;
@@ -366,6 +366,11 @@ public class PanelQuests extends Panel
 	{
 		super.draw(theme, x, y, w, h);
 
+		if (treeGui.file.canEdit())
+		{
+			drawStatusBar(theme, x, y, w, h);
+		}
+
 		if (treeGui.selectedChapter != null && isMouseOver())
 		{
 			//updateMinMax();
@@ -402,16 +407,6 @@ public class PanelQuests extends Panel
 
 			if (treeGui.file.canEdit())
 			{
-				theme.pushFontUnicode(true);
-				GlStateManager.pushMatrix();
-				GlStateManager.translate(0D, 0D, 1000D);
-				theme.drawString("X:" + (questX < 0 ? "" : " ") + StringUtils.DOUBLE_FORMATTER_00.format(questX), x + 3, y + h - 18, Theme.SHADOW);
-				theme.drawString("Y:" + (questY < 0 ? "" : " ") + StringUtils.DOUBLE_FORMATTER_00.format(questY), x + 3, y + h - 10, Theme.SHADOW);
-				theme.drawString("CX:" + (centerQuestX < 0 ? "" : " ") + StringUtils.DOUBLE_FORMATTER_00.format(centerQuestX), x + w - 30, y + h - 18, Theme.SHADOW);
-				theme.drawString("CY:" + (centerQuestY < 0 ? "" : " ") + StringUtils.DOUBLE_FORMATTER_00.format(centerQuestY), x + w - 30, y + h - 10, Theme.SHADOW);
-				GlStateManager.popMatrix();
-				theme.popFontUnicode();
-
 				if (treeGui.movingObjects && !treeGui.selectedObjects.isEmpty())
 				{
 					double bs = treeGui.getQuestButtonSize();
@@ -480,6 +475,40 @@ public class PanelQuests extends Panel
 		}
 	}
 
+	private void drawStatusBar(Theme theme, int x, int y, int w, int h)
+	{
+		if (treeGui.selectedChapter == null)
+		{
+			return;
+		}
+
+		int statusX = treeGui.chapterPanel.isExpanded() ? Math.max(0, treeGui.chapterPanel.width - 20) : 0;
+		int statusWidth = w - statusX;
+		Color4I borderColor = ThemeProperties.WIDGET_BORDER.get(treeGui.selectedChapter);
+		Color4I backgroundColor = ThemeProperties.WIDGET_BACKGROUND.get(treeGui.selectedChapter);
+
+		borderColor.draw(x + statusX, y + h - 9, statusWidth, 1);
+		backgroundColor.draw(x + statusX, y + h - 9, statusWidth, 10);
+
+		GlStateManager.pushMatrix();
+		GlStateManager.translate(x + statusX, y + h - 6, 0D);
+		GlStateManager.scale(0.5F, 0.5F, 1F);
+
+		String curStr = String.format("Cursor: [%+.2f, %+.2f]", questX, questY);
+		int pos = theme.drawString(curStr, 6, 0, Theme.SHADOW) + 25;
+
+		int total = treeGui.selectedChapter.quests.size() + treeGui.selectedChapter.images.size();
+		String sStr = String.format("%s: %d/%d", treeGui.movingObjects ? "Moving" : "Selected", treeGui.selectedObjects.size(), total);
+		pos = theme.drawString(sStr, pos, 0, Theme.SHADOW) + 25;
+
+		theme.drawString("Zoom: " + treeGui.getZoom(), pos, 0, Theme.SHADOW);
+
+		String cStr = String.format("Center: [%.2f, %.2f]", centerQuestX, centerQuestY);
+		theme.drawString(cStr, statusWidth * 2 - theme.getStringWidth(cStr) - 6, 0, Theme.SHADOW);
+
+		GlStateManager.popMatrix();
+	}
+
 	@Override
 	public boolean mousePressed(MouseButton button)
 	{
@@ -525,11 +554,12 @@ public class PanelQuests extends Panel
 			return true;
 		}
 
-		if (button.isLeft() && isMouseOver() && (treeGui.viewQuestPanel.hidePanel || treeGui.getViewedQuest() == null))
+		if ((button.isLeft() || button.isMiddle() && treeGui.file.canEdit()) && isMouseOver() && (treeGui.viewQuestPanel.hidePanel || treeGui.getViewedQuest() == null))
 		{
 			treeGui.prevMouseX = getMouseX();
 			treeGui.prevMouseY = getMouseY();
 			treeGui.grabbed = 1;
+			treeGui.selectionBox = treeGui.file.canEdit() && (button.isMiddle() || button.isLeft() && isAltKeyDown());
 			return true;
 		}
 
@@ -568,13 +598,20 @@ public class PanelQuests extends Panel
 	public void mouseReleased(MouseButton button)
 	{
 		super.mouseReleased(button);
+
+		if (treeGui.selectionBox && treeGui.grabbed != 0)
+		{
+			treeGui.selectAllQuestsInBox(getMouseX(), getMouseY(), getScrollX(), getScrollY());
+		}
+
+		treeGui.selectionBox = false;
 		treeGui.grabbed = 0;
 	}
 
 	@Override
 	public boolean checkMouseOver(int mouseX, int mouseY)
 	{
-		if (!treeGui.chapterHoverPanel.widgets.isEmpty())
+		if (treeGui.chapterPanel.isExpanded() && treeGui.chapterPanel.isMouseOver())
 		{
 			return false;
 		}

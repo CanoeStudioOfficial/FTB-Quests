@@ -1,5 +1,6 @@
 [*]
 background:          ftblib:textures/gui/background_squares.png; color=#DCFFFFFF; tile_size=64
+chapter_panel_background: hollow_rectangle:{{widget_border}}; round_edges + {{background}}; color=#B4B4B4; padding=1
 extra_quest_shapes:  diamond, pentagon, hexagon, octagon, heart, gear
 
 text_color:          #FFFFFF
@@ -43,6 +44,10 @@ download_icon:        ftblib:icons/down
 edit_icon:            ftblib:icons/settings
 move_up_icon:         ftblib:icons/up
 move_down_icon:       ftblib:icons/down
+hidden_icon:          ftbquests:textures/gui/close.png; color=#DBDBDB
+left_arrow:           ftblib:icons/left
+right_arrow:          ftblib:icons/right
+undo_icon:            ftblib:icons/back
 
 full_screen_quest:                  0
 tasks_text_color:                   #5555FF
@@ -54,6 +59,8 @@ quest_completed_color:              #C856FF56
 quest_started_color:                #C800FFFF
 dependency_line_texture:            ftbquests:textures/gui/dependency.png
 dependency_line_completed_color:    #64DC64
+dependency_line_uncompleted_color:  #B4CCA3A3
+dependency_line_unavailable_color:  #64CCA3A3
 dependency_line_requires_color:     #00C8C8
 dependency_line_required_for_color: #C8C800
 dependency_line_selected_speed:     1.0

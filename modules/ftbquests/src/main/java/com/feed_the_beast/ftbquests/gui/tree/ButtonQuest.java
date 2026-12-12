@@ -55,7 +55,7 @@ public class ButtonQuest extends Button
 	@Override
 	public boolean checkMouseOver(int mouseX, int mouseY)
 	{
-		if (treeGui.movingObjects || treeGui.viewQuestPanel.isMouseOver() || treeGui.chapterHoverPanel.isMouseOverAnyWidget())
+		if (treeGui.movingObjects || treeGui.viewQuestPanel.isMouseOver())
 		{
 			return false;
 		}
