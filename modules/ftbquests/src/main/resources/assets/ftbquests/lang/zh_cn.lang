@@ -150,6 +150,7 @@ ftbquests.quest.shape.octagon=八边形
 ftbquests.quest.shape.heart=心形
 ftbquests.quest.shape.gear=齿轮
 ftbquests.quest.can_repeat=可重复
+ftbquests.quest.text_hidden_outside_edit_mode=文本仅在编辑模式下显示
 ftbquests.quest.optional=可选
 ftbquests.quest.tasks_ignore_dependencies=任务目标忽略依赖
 ftbquests.quest.tasks_ignore_dependencies.tooltip=允许在不完成依赖的情况下开始任务目标

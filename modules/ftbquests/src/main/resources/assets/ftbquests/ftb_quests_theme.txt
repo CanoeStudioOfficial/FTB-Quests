@@ -1,6 +1,8 @@
 [*]
 background:          ftblib:textures/gui/background_squares.png; color=#DCFFFFFF; tile_size=64
 chapter_panel_background: hollow_rectangle:{{widget_border}}; round_edges + {{background}}; color=#B4B4B4; padding=1
+selected_chapter_highlight_1: #60999999
+selected_chapter_highlight_2: #28999999
 extra_quest_shapes:  diamond, pentagon, hexagon, octagon, heart, gear
 
 text_color:          #FFFFFF
@@ -24,6 +26,10 @@ text_box:              part:minecraft:textures/gui/container/enchanting_table.pn
 
 icon:                 none
 check_icon:           builtin
+check_icon_gray:      ftbquests:textures/gui/check_gray.png
+checkmark_task_active:   ftblib:icons/accept
+checkmark_task_inactive: ftblib:icons/accept_gray
+lock_icon:            ftbquests:textures/gui/quest_locked.png
 add_icon:             builtin
 alert_icon:           ftbquests:textures/gui/alert.png
 support_icon:         ftblib:textures/icons/support.png
@@ -44,7 +50,7 @@ download_icon:        ftblib:icons/down
 edit_icon:            ftblib:icons/settings
 move_up_icon:         ftblib:icons/up
 move_down_icon:       ftblib:icons/down
-hidden_icon:          ftbquests:textures/gui/close.png; color=#DBDBDB
+hidden_icon:          ftbquests:textures/gui/hidden.png; color=#DBDBDB
 left_arrow:           ftblib:icons/left
 right_arrow:          ftblib:icons/right
 undo_icon:            ftblib:icons/back
@@ -57,6 +63,8 @@ quest_view_border:                  {{widget_border}}
 quest_view_title:                   #AAAAAA
 quest_completed_color:              #C856FF56
 quest_started_color:                #C800FFFF
+quest_not_started_color:            #96FFFFFF
+quest_locked_color:                 #FF999999
 dependency_line_texture:            ftbquests:textures/gui/dependency.png
 dependency_line_completed_color:    #64DC64
 dependency_line_uncompleted_color:  #B4CCA3A3

@@ -322,6 +322,13 @@ public abstract class GuiBase extends Panel implements IOpenableGui
 		return contextMenu;
 	}
 
+	public DropDownMenu openDropDownMenu(List<ContextMenuItem> menu)
+	{
+		DropDownMenu dropDownMenu = new DropDownMenu(this, menu);
+		openContextMenu(dropDownMenu);
+		return dropDownMenu;
+	}
+
 	@Override
 	public void closeContextMenu()
 	{

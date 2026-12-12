@@ -22,7 +22,9 @@ public class PanelChapters extends Panel
 {
 	public final GuiQuestTree treeGui;
 	private final Map<Integer, Boolean> collapsed = new HashMap<>();
-	private boolean expanded = true;
+	private boolean pinned = false;
+	private boolean expanded = false;
+	private boolean firstAlign = true;
 	private int curX, prevX;
 
 	public PanelChapters(GuiQuestTree panel)
@@ -35,6 +37,17 @@ public class PanelChapters extends Panel
 	public boolean isExpanded()
 	{
 		return expanded;
+	}
+
+	public boolean isPinned()
+	{
+		return pinned;
+	}
+
+	public void setPinned(boolean b)
+	{
+		pinned = b;
+		setExpanded(b);
 	}
 
 	public void setExpanded(boolean b)
@@ -55,6 +68,47 @@ public class PanelChapters extends Panel
 	public void toggleCollapsed(Chapter chapter)
 	{
 		collapsed.put(chapter.id, !isCollapsed(chapter));
+	}
+
+	public void keepChapterInView(Chapter chapter)
+	{
+		if (!expanded)
+		{
+			return;
+		}
+
+		for (Widget widget : widgets)
+		{
+			boolean found = false;
+
+			if (widget instanceof ButtonChapter)
+			{
+				found = ((ButtonChapter) widget).chapter == chapter;
+			}
+			else if (widget instanceof ButtonChapterGroupRow)
+			{
+				found = ((ButtonChapterGroupRow) widget).chapter == chapter;
+			}
+
+			if (!found)
+			{
+				continue;
+			}
+
+			int y = widget.posY;
+			int max = Math.max(0, getContentHeight() - height);
+
+			if (y < getScrollY())
+			{
+				setScrollY(MathHelper.clamp(y, 0, max));
+			}
+			else if (y + widget.height > getScrollY() + height)
+			{
+				setScrollY(MathHelper.clamp(y + widget.height - height, 0, max));
+			}
+
+			return;
+		}
 	}
 
 	@Override
@@ -111,7 +165,7 @@ public class PanelChapters extends Panel
 			}
 		}
 
-		setPosAndSize(expanded ? 0 : -wd, 0, wd, treeGui.height);
+		setPosAndSize(0, 0, wd, treeGui.height);
 
 		for (Widget widget : widgets)
 		{
@@ -119,7 +173,17 @@ public class PanelChapters extends Panel
 		}
 
 		align(WidgetLayout.VERTICAL);
-		curX = expanded ? 0 : -width;
+
+		if (firstAlign)
+		{
+			firstAlign = false;
+			curX = expanded ? 0 : -width;
+			prevX = curX;
+		}
+		else
+		{
+			curX = MathHelper.clamp(curX, -width, 0);
+		}
 	}
 
 	@Override
@@ -155,6 +219,17 @@ public class PanelChapters extends Panel
 	public void drawBackground(Theme theme, int x, int y, int w, int h)
 	{
 		ThemeProperties.CHAPTER_PANEL_BACKGROUND.get(treeGui.selectedChapter).draw(x, y, w, h);
+	}
+
+	@Override
+	public void updateMouseOver(int mouseX, int mouseY)
+	{
+		super.updateMouseOver(mouseX, mouseY);
+
+		if (expanded && !pinned && !isMouseOver())
+		{
+			setExpanded(false);
+		}
 	}
 
 	@Override

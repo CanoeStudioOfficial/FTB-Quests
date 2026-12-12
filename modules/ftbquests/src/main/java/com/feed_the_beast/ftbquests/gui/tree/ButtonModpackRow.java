@@ -37,7 +37,7 @@ public class ButtonModpackRow extends ButtonListRow
 		if (getMouseX() > getX() + width - 18)
 		{
 			GuiHelper.playClickSound();
-			chapterPanel.setExpanded(!chapterPanel.isExpanded());
+			chapterPanel.setPinned(!chapterPanel.isPinned());
 		}
 		else if (chapterPanel.treeGui.file.canEdit() && getMouseX() > getX() + width - 34)
 		{
@@ -72,7 +72,7 @@ public class ButtonModpackRow extends ButtonListRow
 		theme.drawString(getTitle(), x + 16, y + 5, textColor, Theme.SHADOW);
 		ThemeProperties.WIDGET_BORDER.get(chapterPanel.treeGui.selectedChapter).draw(x, y + h - 1, w, 1);
 
-		(chapterPanel.isExpanded() ? ThemeProperties.PIN_ICON_ON : ThemeProperties.PIN_ICON_OFF).get().draw(x + w - 16, y + 3, 12, 12);
+		(chapterPanel.isPinned() ? ThemeProperties.PIN_ICON_ON : ThemeProperties.PIN_ICON_OFF).get().draw(x + w - 16, y + 3, 12, 12);
 
 		if (chapterPanel.treeGui.file.canEdit())
 		{

@@ -43,8 +43,8 @@ public class PanelViewQuest extends Panel
 	public final GuiQuestTree gui;
 	public Quest quest = null;
 	public boolean hidePanel = false;
-	private String title = "";
 	private Icon icon = Icon.EMPTY;
+	private int iconSize = 12;
 	public Button buttonClose;
 	public Button buttonOnScreen;
 	public Button buttonOpenDependencies;
@@ -79,17 +79,27 @@ public class PanelViewQuest extends Panel
 		setScrollX(0);
 		setScrollY(0);
 
-		title = quest.getTitle();
 		icon = quest.getIcon();
 
-		int w = Math.max(200, gui.getTheme().getStringWidth(title) + 50);
+		boolean canEdit = gui.file.canEdit();
+
+		TextField titleField = new TextField(this);
+		titleField.addFlags(Theme.CENTERED);
+		titleField.setMinWidth(150);
+		titleField.setSpacing(9);
+		titleField.setColor(ThemeProperties.QUEST_VIEW_TITLE.get());
+		titleField.setText(quest.getTitle());
+		titleField.setWidth(MathHelper.clamp(titleField.width, 150, 500));
+		add(titleField);
+
+		int w = Math.max(200, titleField.width + 54);
+		w = Math.max(w, quest.minWidth);
 
 		add(panelContent = new BlankPanel(this, "ContentPanel"));
 		panelContent.add(panelTasks = new BlankPanel(panelContent, "TasksPanel"));
 		panelContent.add(panelRewards = new BlankPanel(panelContent, "RewardsPanel"));
 		panelContent.add(panelText = new BlankPanel(panelContent, "TextPanel"));
 
-		boolean canEdit = gui.file.canEdit();
 		int bsize = 18;
 
 		for (Task task : quest.tasks)
@@ -125,13 +135,13 @@ public class PanelViewQuest extends Panel
 			panelRewards.add(noRewards);
 		}
 
-		if (gui.file.canEdit())
+		if (canEdit)
 		{
 			panelTasks.add(new ButtonAddTask(panelTasks, quest));
 			panelRewards.add(new ButtonAddReward(panelRewards, quest));
 		}
 
-		Color4I borderColor = ThemeProperties.WIDGET_BORDER.get(gui.selectedChapter);
+		Color4I borderColor = ThemeProperties.QUEST_VIEW_BORDER.get(gui.selectedChapter);
 
 		int ww = 0;
 
@@ -147,7 +157,6 @@ public class PanelViewQuest extends Panel
 
 		ww = MathHelper.clamp(ww, 70, 140);
 		w = Math.max(w, ww * 2 + 10);
-		w = Math.max(w, quest.minWidth);
 
 		if (ThemeProperties.FULL_SCREEN_QUEST.get(quest) == 1)
 		{
@@ -160,14 +169,17 @@ public class PanelViewQuest extends Panel
 		}
 
 		setWidth(w);
-		panelContent.setPosAndSize(0, 16, w, 0);
-		int w2 = panelContent.width / 2;
+		titleField.setPosAndSize(27, 4, w - 54, titleField.height);
+
+		panelContent.setPosAndSize(0, Math.max(16, titleField.height + 8), w, 0);
+
+		iconSize = Math.min(16, titleField.height + 2);
 
 		add(buttonClose = new ButtonCloseViewQuest(this));
-		buttonClose.setPosAndSize(w - 14, 2, 12, 12);
+		buttonClose.setPosAndSize(w - iconSize - 2, 4, iconSize, iconSize);
 
 		add(buttonOnScreen = new ButtonPinViewQuest(this));
-		buttonOnScreen.setPosAndSize(w - 26, 2, 12, 12);
+		buttonOnScreen.setPosAndSize(w - iconSize * 2 - 4, 4, iconSize, iconSize);
 
 		if (quest.dependencies.isEmpty())
 		{
@@ -175,7 +187,7 @@ public class PanelViewQuest extends Panel
 		}
 		else
 		{
-			add(buttonOpenDependencies = new SimpleButton(this, I18n.format("ftbquests.gui.view_dependencies"), Icon.getIcon(FTBQuests.MOD_ID + ":textures/gui/arrow_left.png").withTint(borderColor), (widget, button) -> showList(quest.dependencies)));
+			add(buttonOpenDependencies = new SimpleButton(this, I18n.format("ftbquests.gui.view_dependencies"), Icon.getIcon(FTBQuests.MOD_ID + ":textures/gui/arrow_left.png").withTint(ThemeProperties.QUEST_VIEW_TITLE.get()), (widget, button) -> showList(quest.dependencies)));
 		}
 
 		if (quest.getDependants().isEmpty())
@@ -184,11 +196,11 @@ public class PanelViewQuest extends Panel
 		}
 		else
 		{
-			add(buttonOpenDependants = new SimpleButton(this, I18n.format("ftbquests.gui.view_dependants"), Icon.getIcon(FTBQuests.MOD_ID + ":textures/gui/arrow_right.png").withTint(borderColor), (widget, button) -> showList(quest.getDependants())));
+			add(buttonOpenDependants = new SimpleButton(this, I18n.format("ftbquests.gui.view_dependants"), Icon.getIcon(FTBQuests.MOD_ID + ":textures/gui/arrow_right.png").withTint(ThemeProperties.QUEST_VIEW_TITLE.get()), (widget, button) -> showList(quest.getDependants())));
 		}
 
-		buttonOpenDependencies.setPosAndSize(0, 17, 13, 13);
-		buttonOpenDependants.setPosAndSize(w - 13, 17, 13, 13);
+		buttonOpenDependencies.setPosAndSize(0, panelContent.posY + 2, 13, 13);
+		buttonOpenDependants.setPosAndSize(w - 13, panelContent.posY + 2, 13, 13);
 
 		TextField textFieldTasks = new TextField(panelContent)
 		{
@@ -199,7 +211,10 @@ public class PanelViewQuest extends Panel
 			}
 		};
 
+		int w2 = w / 2;
+
 		textFieldTasks.setPosAndSize(2, 2, w2 - 3, 13);
+		textFieldTasks.setMaxWidth(w);
 		textFieldTasks.addFlags(Theme.CENTERED | Theme.CENTERED_V);
 		textFieldTasks.setText(I18n.format("ftbquests.tasks"));
 		textFieldTasks.setColor(ThemeProperties.TASKS_TEXT_COLOR.get(quest));
@@ -215,6 +230,7 @@ public class PanelViewQuest extends Panel
 		};
 
 		textFieldRewards.setPosAndSize(w2 + 2, 2, w2 - 3, 13);
+		textFieldRewards.setMaxWidth(w);
 		textFieldRewards.addFlags(Theme.CENTERED | Theme.CENTERED_V);
 		textFieldRewards.setText(I18n.format("ftbquests.rewards"));
 		textFieldRewards.setColor(ThemeProperties.REWARDS_TEXT_COLOR.get(quest));
@@ -247,7 +263,7 @@ public class PanelViewQuest extends Panel
 			widget.setY(widget.posY + roy);
 		}
 
-		panelText.setPosAndSize(3, 16 + h + 12, panelContent.width - 6, 0);
+		panelText.setPosAndSize(3, 16 + h + 12, w - 6, 0);
 
 		String desc = quest.getSubtitle();
 
@@ -278,6 +294,11 @@ public class PanelViewQuest extends Panel
 			panelText.add(new ButtonOpenInGuide(panelText, quest));
 		}
 
+		if (!showText && canEdit)
+		{
+			panelText.add(new SimpleButton(panelText, I18n.format("ftbquests.quest.text_hidden_outside_edit_mode"), ThemeProperties.HIDDEN_ICON.get().withTint(Color4I.rgb(0xA0A0A0)), (widget, button) -> {}));
+		}
+
 		if (panelText.widgets.isEmpty())
 		{
 			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(w2, 0, 1, h + 40));
@@ -287,9 +308,9 @@ public class PanelViewQuest extends Panel
 		else
 		{
 			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(w2, 0, 1, 16 + h + 6));
-			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(1, 16 + h + 6, panelContent.width - 2, 1));
-			panelText.setHeight(panelText.align(new WidgetLayout.Vertical(0, 0, 1)));
-			setHeight(Math.min(panelContent.getContentHeight() + 20, parent.height - 10));
+			panelContent.add(new ColorWidget(panelContent, borderColor, null).setPosAndSize(1, 16 + h + 6, w - 2, 1));
+			panelText.setHeight(panelText.align(new WidgetLayout.Vertical(0, 1, 2)));
+			setHeight(Math.min(panelContent.getContentHeight() + titleField.height + 12, parent.height - 10));
 		}
 
 		if (ThemeProperties.FULL_SCREEN_QUEST.get(quest) == 1)
@@ -299,53 +320,6 @@ public class PanelViewQuest extends Panel
 
 		setPos((parent.width - width) / 2, (parent.height - height) / 2);
 		panelContent.setHeight(height - 17);
-
-		/* Put this somewhere
-		boolean addedText = false;
-
-		for (QuestObject dependency : selectedQuest.dependencies)
-		{
-			if (!dependency.invalid)
-			{
-				if (!addedText)
-				{
-					addedText = true;
-					add(new WidgetVerticalSpace(this, 2));
-					add(new TextField(this).setText(TextFormatting.AQUA + I18n.format("ftbquests.gui.requires") + ":"));
-				}
-
-				ITextComponent component = dependency.getDisplayName().createCopy();
-				component.getStyle().setColor(TextFormatting.GRAY);
-				component.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.CHANGE_PAGE, dependency.toString()));
-				component.getStyle().setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponentTranslation("gui.open")));
-				add(new TextField(this).setText(component));
-			}
-		}
-
-		addedText = false;
-
-		for (Chapter chapter : treeGui.file.chapters)
-		{
-			for (Quest quest : chapter.quests)
-			{
-				if (quest.hasDependency(selectedQuest))
-				{
-					if (!addedText)
-					{
-						addedText = true;
-						add(new WidgetVerticalSpace(this, 2));
-						add(new TextField(this, TextFormatting.YELLOW + I18n.format("ftbquests.gui.required_by") + ":"));
-					}
-
-					ITextComponent component = quest.getDisplayName().createCopy();
-					component.getStyle().setColor(TextFormatting.GRAY);
-					component.getStyle().setClickEvent(new ClickEvent(ClickEvent.Action.CHANGE_PAGE, quest.toString()));
-					component.getStyle().setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponentTranslation("gui.open")));
-					add(new TextField(this).setText(component));
-				}
-			}
-		}
-		*/
 
 		QuestTheme.currentObject = prev;
 	}
@@ -407,11 +381,9 @@ public class PanelViewQuest extends Panel
 	{
 		Color4I borderColor = ThemeProperties.QUEST_VIEW_BORDER.get();
 		Color4I.DARK_GRAY.withAlpha(120).draw(gui.getX(), gui.getY(), gui.width, gui.height);
-		Icon background = ThemeProperties.QUEST_VIEW_BACKGROUND.get();
-		background.draw(x, y, w, h);
-		theme.drawString(title, x + w / 2, y + 4, ThemeProperties.QUEST_VIEW_TITLE.get(), Theme.CENTERED);
-		icon.draw(x + 2, y + 2, 12, 12);
-		borderColor.draw(x + 1, y + 15, w - 2, 1);
+		ThemeProperties.QUEST_VIEW_BACKGROUND.get().draw(x, y, w, h);
+		icon.draw(x + 4, y + 4, iconSize, iconSize);
+		borderColor.draw(x + 1, y + panelContent.posY, w - 2, 1);
 	}
 
 	@Override

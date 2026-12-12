@@ -41,7 +41,14 @@ dependencies {
 
     implementation rfg.deobf('curse.maven:ftb-utilities-forge-237102:3157548')
     implementation rfg.deobf('curse.maven:item-filters-309674:3003364')
-    implementation rfg.deobf('curse.maven:ftb-library-legacy-forge-237167:2985811')
+    if (project.path == ':ftblib') {
+        // This module *is* FTB Library, so it must not depend on the published jar
+    } else if (project.findProject(':ftblib') != null) {
+        // Use the locally built FTB Library so API changes are picked up immediately
+        implementation project(':ftblib')
+    } else {
+        implementation rfg.deobf('curse.maven:ftb-library-legacy-forge-237167:2985811')
+    }
     implementation rfg.deobf('curse.maven:jei-238222:2658389')
     compileOnly rfg.deobf('curse.maven:industrial-craft-242638:3838713')
     implementation rfg.deobf('curse.maven:packmode-278398:2567799')
@@ -49,7 +56,7 @@ dependencies {
     implementation rfg.deobf('curse.maven:baubles-227083:2518667')
     implementation rfg.deobf("curse.maven:buildcraft-core-231305:6376383")
     implementation rfg.deobf('curse.maven:projecte-226410:2702991')
-    implementation rfg.deobf("curse.maven:game-stages-268655:2951840")
+    compileOnly rfg.deobf("curse.maven:game-stages-268655:2951840")
     implementation rfg.deobf('curse.maven:custom-npcs-221826:2996912')
     implementation rfg.deobf("curse.maven:reskillable-286382:2815686")
     implementation rfg.deobf("curse.maven:kubejs-238086:3052392")

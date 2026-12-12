@@ -68,8 +68,16 @@ public class ButtonChapterGroupRow extends ButtonListRow
 		}
 
 		GuiHelper.playClickSound();
-		chapterPanel.toggleCollapsed(chapter);
-		chapterPanel.refreshWidgets();
+
+		if (getMouseX() < getX() + 13)
+		{
+			chapterPanel.toggleCollapsed(chapter);
+			chapterPanel.refreshWidgets();
+		}
+		else
+		{
+			chapterPanel.treeGui.open(chapter, false);
+		}
 	}
 
 	private void addChapterToGroup()
@@ -96,7 +104,12 @@ public class ButtonChapterGroupRow extends ButtonListRow
 		boolean mouseOver = isMouseOver();
 		Color4I textColor = mouseOver ? Color4I.WHITE : Color4I.GRAY;
 
-		if (mouseOver)
+		if (chapterPanel.treeGui.selectedChapter == chapter)
+		{
+			GuiHelper.drawGradientRect(x + 1, y, w - 2, h, ThemeProperties.SELECTED_HILITE_1.get(chapter), ThemeProperties.SELECTED_HILITE_2.get(chapter));
+			GuiHelper.drawHollowRect(x + 1, y, w - 2, h, Color4I.GRAY.withAlpha(192), false);
+		}
+		else if (mouseOver)
 		{
 			Color4I.WHITE.withAlpha(40).draw(x + 1, y, w - 2, h);
 		}

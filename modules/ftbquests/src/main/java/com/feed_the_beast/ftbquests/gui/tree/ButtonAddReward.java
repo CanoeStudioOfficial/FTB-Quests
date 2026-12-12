@@ -48,7 +48,7 @@ public class ButtonAddReward extends Button
 			}));
 		}
 
-		getGui().openContextMenu(contextMenu);
+		getGui().openDropDownMenu(contextMenu);
 	}
 
 	@Override

@@ -346,6 +346,11 @@ public class ButtonQuest extends Button
 	@Override
 	public void addMouseOverText(List<String> list)
 	{
+		if (isShiftKeyDown() && isCtrlKeyDown())
+		{
+			list.add(TextFormatting.DARK_GRAY + quest.toString());
+		}
+
 		String title = getTitle();
 
 		if (treeGui.file.self != null)
@@ -378,12 +383,17 @@ public class ButtonQuest extends Button
 		{
 			list.add(TextFormatting.GRAY + "[" + I18n.format("ftbquests.quest.optional") + "]");
 		}
+
+		if (quest.canRepeat)
+		{
+			list.add(TextFormatting.GRAY + "[" + I18n.format("ftbquests.quest.can_repeat") + "]");
+		}
 	}
 
 	@Override
 	public void draw(Theme theme, int x, int y, int w, int h)
 	{
-		Color4I outlineColor = Color4I.WHITE.withAlpha(150);
+		Color4I outlineColor = ThemeProperties.QUEST_NOT_STARTED_COLOR.get(quest);
 		Icon qicon = Icon.EMPTY;
 
 		boolean cantStart = !quest.canStartTasks(treeGui.file.self);
@@ -423,7 +433,7 @@ public class ButtonQuest extends Button
 		}
 		else
 		{
-			outlineColor = Color4I.GRAY;
+			outlineColor = ThemeProperties.QUEST_LOCKED_COLOR.get(quest);
 		}
 
 		QuestShape shape = QuestShape.get(quest.getShape());
@@ -476,11 +486,31 @@ public class ButtonQuest extends Button
 
 		if (!qicon.isEmpty())
 		{
-			double s = w / 2D;//(int) (treeGui.getZoom() / 2 * quest.size);
+			double s = w * 3D / 8D;
 			GlStateManager.pushMatrix();
 			GlStateManager.translate(x + w - s, y, 500D);
 			GlStateManager.scale(s, s, 1D);
 			qicon.draw(0, 0, 1, 1);
+			GlStateManager.popMatrix();
+		}
+
+		double ms = w * 3D / 8D;
+
+		if (cantStart)
+		{
+			GlStateManager.pushMatrix();
+			GlStateManager.translate(x + w - ms, y + h - ms, 500D);
+			GlStateManager.scale(ms, ms, 1D);
+			ThemeProperties.LOCK_ICON.get(quest).draw(0, 0, 1, 1);
+			GlStateManager.popMatrix();
+		}
+
+		if (treeGui.file.canEdit() && treeGui.file.self != null && !quest.isVisible(treeGui.file.self))
+		{
+			GlStateManager.pushMatrix();
+			GlStateManager.translate(x, y, 500D);
+			GlStateManager.scale(ms, ms, 1D);
+			ThemeProperties.HIDDEN_ICON.get(quest).draw(0, 0, 1, 1);
 			GlStateManager.popMatrix();
 		}
 	}

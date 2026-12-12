@@ -48,7 +48,7 @@ public class ButtonAddTask extends Button
 			}));
 		}
 
-		getGui().openContextMenu(contextMenu);
+		getGui().openDropDownMenu(contextMenu);
 	}
 
 	@Override

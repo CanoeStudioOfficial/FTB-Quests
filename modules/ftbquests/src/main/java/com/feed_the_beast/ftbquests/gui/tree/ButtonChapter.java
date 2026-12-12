@@ -102,8 +102,7 @@ public class ButtonChapter extends ButtonListRow
 
 		if (treeGui.selectedChapter == chapter)
 		{
-			Color4I background = ThemeProperties.WIDGET_BACKGROUND.get(chapter);
-			GuiHelper.drawGradientRect(x + 1, y, w - 2, h, background, background.withAlpha(60));
+			GuiHelper.drawGradientRect(x + 1, y, w - 2, h, ThemeProperties.SELECTED_HILITE_1.get(chapter), ThemeProperties.SELECTED_HILITE_2.get(chapter));
 			GuiHelper.drawHollowRect(x + 1, y, w - 2, h, Color4I.GRAY.withAlpha(192), false);
 		}
 		else if (mouseOver)

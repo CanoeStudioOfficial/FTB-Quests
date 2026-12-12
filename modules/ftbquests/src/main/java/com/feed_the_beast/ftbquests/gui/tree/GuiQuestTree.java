@@ -134,6 +134,11 @@ public class GuiQuestTree extends GuiBase
 			selectedChapter = chapter;
 			questPanel.refreshWidgets();
 			questPanel.resetScroll();
+
+			if (chapter != null)
+			{
+				chapterPanel.keepChapterInView(chapter);
+			}
 		}
 	}
 
