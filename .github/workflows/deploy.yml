@@ -25,7 +25,7 @@ jobs:
         uses: BrycensRanch/read-properties-action@v1
         id: properties
         with:
-          file: gradle.properties
+          file: modules/ftbquests/gradle.properties
           all: true
 
       - name: Setup Java

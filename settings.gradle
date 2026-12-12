@@ -23,3 +23,17 @@ plugins {
 // Due to an IntelliJ bug, this has to be done
 // rootProject.name = archives_base_name
 rootProject.name = rootProject.projectDir.getName()
+
+// The all project aggregates the output of the individual mod projects into one
+// installable mods folder.
+include ':all'
+project(':all').projectDir = file('all')
+
+// Every directory under modules/ that declares a gradle.properties is a mod project.
+file('modules').listFiles()
+        ?.findAll { it.isDirectory() && new File(it, 'gradle.properties').exists() }
+        ?.sort { it.name }
+        ?.each { modDir ->
+            include modDir.name
+            project(":${modDir.name}").projectDir = modDir
+        }
