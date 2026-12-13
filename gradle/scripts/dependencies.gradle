@@ -118,11 +118,4 @@ tasks.shadowJar {
     configurations = [ project.configurations.shade ]
 }
 
-// Cross-jar inheritance resolution for reobf. ftbquests classes inherit from ftblib classes
-// (TileBase, BlockSpecialDrop, ...). Without ftblib on the reobf reference classpath, inherited
-// Minecraft members keep their MCP names (setHardness, func_145836_u, ...) and crash at runtime.
-if (project.name == 'ftbquests') {
-    tasks.named('reobfJar') {
-        referenceClasspath.from(project(':ftblib').tasks.named('jar'))
-    }
-}
+// The reobf reference classpath for sibling modules is configured in mod-build.gradle.
