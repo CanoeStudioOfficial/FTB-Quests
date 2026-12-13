@@ -8,6 +8,7 @@ import org.lwjgl.input.Keyboard;
 import org.lwjgl.input.Mouse;
 
 import javax.annotation.Nullable;
+import java.util.List;
 
 public class Widget implements IGuiWrapper
 {
@@ -117,6 +118,23 @@ public class Widget implements IGuiWrapper
 		{
 			list.add(title);
 		}
+	}
+
+	/**
+	 * Compatibility bridge for mods compiled against the old List&lt;String&gt; signature
+	 */
+	@Deprecated
+	public void addMouseOverText(List<String> list)
+	{
+		if (list instanceof TooltipList)
+		{
+			addMouseOverText((TooltipList) list);
+			return;
+		}
+
+		TooltipList tooltipList = new TooltipList();
+		addMouseOverText(tooltipList);
+		list.addAll(tooltipList);
 	}
 
 	public final boolean isMouseOver()

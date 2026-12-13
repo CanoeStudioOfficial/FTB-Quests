@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.12.2-port] - 2026-12-12
+## [1202.9.1.0] - 2026-12-12
 
 ### Added
 - Ported FTB Library 1.21 GUI widgets: `ModalPanel`, `DropDownMenu`, `IntTextBox`, `ToggleableButton`, `SpacerWidget`, `MultilineTextBox`, `ColorSelectorPanel`, `LowerButtonPanel`, `ManagedLayoutPanel`, `PopupMenu`
