@@ -5,10 +5,14 @@ import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.opengl.GL11;
 
 import javax.annotation.Nullable;
 
@@ -45,6 +49,50 @@ public final class QuestTreeDraw
 		fill(x, y + h - 1, w, 1, color);
 		fill(x, y, 1, h, color);
 		fill(x + w - 1, y, 1, h, color);
+	}
+
+	/**
+	 * 水平渐变矩形，对应 1.20 的 GuiHelper.drawGradientRect。
+	 * 用于选中章节行：左端 SELECTED_HILITE_1、右端 SELECTED_HILITE_2。
+	 */
+	static void gradientH(int x, int y, int w, int h, Color4I left, Color4I right)
+	{
+		if (w <= 0 || h <= 0 || left == null || right == null || left.isEmpty() || right.isEmpty())
+		{
+			return;
+		}
+
+		Tessellator tessellator = Tessellator.getInstance();
+		BufferBuilder buffer = tessellator.getBuffer();
+
+		GlStateManager.pushMatrix();
+		GuiHelper.setupDrawing();
+		GlStateManager.enableBlend();
+		GlStateManager.disableTexture2D();
+		GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+		GlStateManager.shadeModel(GL11.GL_SMOOTH);
+		GlStateManager.color(1F, 1F, 1F, 1F);
+
+		int lr = left.redi();
+		int lg = left.greeni();
+		int lb = left.bluei();
+		int la = left.alphai();
+		int rr = right.redi();
+		int rg = right.greeni();
+		int rb = right.bluei();
+		int ra = right.alphai();
+
+		buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+		buffer.pos(x, y + h, 0D).color(lr, lg, lb, la).endVertex();
+		buffer.pos(x + w, y + h, 0D).color(rr, rg, rb, ra).endVertex();
+		buffer.pos(x + w, y, 0D).color(rr, rg, rb, ra).endVertex();
+		buffer.pos(x, y, 0D).color(lr, lg, lb, la).endVertex();
+		tessellator.draw();
+
+		GlStateManager.shadeModel(GL11.GL_FLAT);
+		GlStateManager.enableTexture2D();
+		GlStateManager.color(1F, 1F, 1F, 1F);
+		GlStateManager.popMatrix();
 	}
 
 	/** Icon 绘制（含 GL 复位） */

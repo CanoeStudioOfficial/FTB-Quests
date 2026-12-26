@@ -58,26 +58,6 @@ final class Row
 	}
 }
 
-/** 左侧 20px 条上的章节标签 */
-@SideOnly(Side.CLIENT)
-final class ChapterTab
-{
-	final Chapter chapter;
-	final int x;
-	final int y;
-	final int w;
-	final int h;
-
-	ChapterTab(Chapter chapter, int x, int y, int w, int h)
-	{
-		this.chapter = chapter;
-		this.x = x;
-		this.y = y;
-		this.w = w;
-		this.h = h;
-	}
-}
-
 /** 右侧竖排按钮 */
 @SideOnly(Side.CLIENT)
 final class ScreenButton

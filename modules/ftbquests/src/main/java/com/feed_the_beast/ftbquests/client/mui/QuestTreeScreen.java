@@ -82,6 +82,7 @@ import java.util.UUID;
 
 import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.fill;
 import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.frame;
+import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.gradientH;
 import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.icon;
 import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.inRect;
 import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.text;
@@ -109,8 +110,12 @@ public final class QuestTreeScreen
 	private static final int SIDE = 20;
 	private static final int ROW_H = 14;
 	private static final int BTN = 20;
+	/** 右侧按钮高度：1.20 的 TabButton 是 20x18，图标 16x16 居中 */
+	private static final int BTN_H = 18;
 	/** 左侧章节标签高度（和原版 ButtonTab 的 20x18 一致） */
 	private static final int TAB_H = 18;
+	/** 1.20 ExpandChaptersButton：章节面板收起时，左侧 20px 条上只有这个居中箭头 */
+	private static final Icon ARROW_COLLAPSED = Icon.getIcon(FTBQuests.MOD_ID + ":textures/gui/arrow_collapsed.png");
 	/** 任务书主题：所有按钮/面板/滚动条/文字颜色都走 FTB Quests 的 9-patch 图标 */
 	private static final Theme THEME = FTBQuestsTheme.INSTANCE;
 
@@ -161,7 +166,6 @@ public final class QuestTreeScreen
 	/** 每帧刷新的缓存 */
 	final List<Quest> quests = new ArrayList<>();
 	private final List<Row> rows = new ArrayList<>();
-	private final List<ChapterTab> chapterTabs = new ArrayList<>();
 
 	private QuestTreeScreen(int pw, int ph)
 	{
@@ -498,11 +502,12 @@ public final class QuestTreeScreen
 	private int chapterPanelWidth()
 	{
 		FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-		int w = 110;
+		int w = 100;
 
 		for (Row row : rows)
 		{
-			w = Math.max(w, 30 + row.depth * 6 + font.getStringWidth(rowTitle(row)));
+			// 1.20 ChapterButton.getActualWidth：标题宽 + 20，层级缩进 7，右侧状态图标再留 16
+			w = Math.max(w, 20 + row.depth * 7 + font.getStringWidth(rowTitle(row)) + 16);
 		}
 
 		// 面板不能盖住右侧按钮条，窄屏时按可用宽度收缩
@@ -588,68 +593,21 @@ public final class QuestTreeScreen
 		border.draw(pw - SIDE, 1, 1, ph - 2);
 		bg.draw(pw - SIDE + 1, 1, SIDE - 2, ph - 2);
 
-		drawChapterTabs(mx, my);
+		drawChapterArrow(mx, my);
 	}
 
-	/** 左侧 20px 条上的章节标签：面板收起时显示，悬停可展开完整列表。 */
-	private void drawChapterTabs(int mx, int my)
+	/**
+	 * 左侧 20px 条：1.20 的章节面板收起时这里只有一个居中的展开箭头（ExpandChaptersButton），
+	 * 没有 1.12.2 那样一列章节标签；鼠标移到条上就会展开章节面板。
+	 */
+	private void drawChapterArrow(int mx, int my)
 	{
-		chapterTabs.clear();
-
-		if (!ClientQuestFile.exists())
+		if (chapterSlide > 0)
 		{
 			return;
 		}
 
-		Chapter selected = selectedChapter();
-		QuestData data = data();
-		UUID uuid = playerId();
-		int y = 1;
-
-		for (Chapter chapter : ClientQuestFile.INSTANCE.chapters)
-		{
-			if (chapter == null || chapter.invalid || (chapter.group != null && !chapter.group.invalid))
-			{
-				continue;
-			}
-
-			if (!canEdit() && !chapter.isVisible(data))
-			{
-				continue;
-			}
-
-			if (y + TAB_H > ph - 1)
-			{
-				break;
-			}
-
-			boolean active = chapter == selected || (selected != null && selected.group == chapter);
-			boolean hover = mx >= 0 && mx < SIDE && my >= y && my < y + TAB_H;
-
-			// 原版 ButtonChapter：只会给当前章节（或当前章节的组）和悬停项画 WIDGET_BACKGROUND
-			if (active || hover)
-			{
-				ThemeProperties.WIDGET_BACKGROUND.get(selected).draw(1, y, SIDE - 2, TAB_H);
-			}
-
-			icon(chapter.getIcon(), 2, y + 1, 16, 16);
-
-			if (chapter.quests.isEmpty() && !chapter.hasChildren())
-			{
-				icon(ThemeProperties.CLOSE_ICON.get(), SIDE - 9, y + 2, 8, 8);
-			}
-			else if (data != null && uuid != null && chapter.hasUnclaimedRewards(uuid, data, true))
-			{
-				icon(ThemeProperties.ALERT_ICON.get(), SIDE - 7, y + 2, 6, 6);
-			}
-			else if (data != null && chapter.isComplete(data))
-			{
-				icon(ThemeProperties.CHECK_ICON.get(), SIDE - 9, y + 1, 8, 8);
-			}
-
-			chapterTabs.add(new ChapterTab(chapter, 0, y, SIDE, TAB_H));
-			y += TAB_H;
-		}
+		icon(ARROW_COLLAPSED, (SIDE - 12) / 2, (ph - 12) / 2, 12, 12);
 	}
 
 	// ------------------------------------------------------------------ 章节面板
@@ -658,7 +616,8 @@ public final class QuestTreeScreen
 	{
 		int width = chapterPanelWidth();
 		boolean overStrip = mx >= 0 && mx < SIDE && my >= 1 && my < ph - 1;
-		boolean overPanel = chapterSlide > 0 && mx >= SIDE && mx < SIDE + width && my >= 1 && my < ph - 1;
+		// 1.20 ChapterPanel 展开时贴在最左边，占 0..width
+		boolean overPanel = chapterSlide > 0 && mx >= 0 && mx < width && my >= 1 && my < ph - 1;
 
 		boolean open = detail.viewed == null && (overStrip || overPanel || chapterPinned || menu != null || picker != null);
 
@@ -674,34 +633,40 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		// 原版 PanelChapterHover：弹出列表在 20px 标签条右侧，标签条保持可见可右键
-		int x = SIDE;
+		// 1.20 ChapterPanel：面板贴左边缘，展开时直接盖住 20px 条
+		int x = 0;
 		Chapter chapter = selectedChapter();
 		icon(chapter == null ? ThemeProperties.CHAPTER_PANEL_BACKGROUND.get() : ThemeProperties.CHAPTER_PANEL_BACKGROUND.get(chapter), x, 1, width, ph - 2);
 		frame(x, 1, width, ph - 2, ThemeProperties.WIDGET_BORDER.get());
 
-		int top = 3;
+		// 1.20 ModpackButton：18px 标题行，名字靠左，右侧是图钉（编辑模式再加一个新建）
 		int right = x + width - 2;
-
-		// 标题行（含固定按钮）
 		ClientQuestFile file = ClientQuestFile.exists() ? ClientQuestFile.INSTANCE : null;
 		String title = file == null ? "" : file.getUnformattedTitle();
-		text(trim(title, width - 24), x + 4, top + 4, C_PANEL_TEXT);
-		icon(chapterPinned ? ThemeProperties.PIN_ICON_ON.get() : ThemeProperties.PIN_ICON_OFF.get(), right - 12, top + 3, 10, 10);
-		top += ROW_H + 2;
-		fill(x + 3, top, width - 6, 1, ThemeProperties.WIDGET_BORDER.get());
-		top += 3;
+		text(trim(title, width - 40), x + 4, 1 + 5, C_PANEL_TEXT);
+		icon(chapterPinned ? ThemeProperties.PIN_ICON_ON.get() : ThemeProperties.PIN_ICON_OFF.get(), right - 12, 1 + 3, 12, 12);
 
-		int listH = ph - top - ROW_H - 6;
-		double contentH = rows.size() * (ROW_H + 1);
+		if (canEdit())
+		{
+			icon(ThemeProperties.ADD_ICON.get(), right - 28, 1 + 3, 12, 12);
+		}
+
+		fill(x + 1, 1 + TAB_H, width - 2, 1, ThemeProperties.WIDGET_BORDER.get());
+
+		int listTop = 1 + TAB_H + 1;
+		int listH = ph - listTop - ROW_H - 8;
+		double contentH = rows.size() * ROW_H;
 		chapterScroll = MathHelper.clamp(chapterScroll, 0D, Math.max(0D, contentH - listH));
+
+		QuestData data = data();
+		UUID uuid = playerId();
 
 		for (int i = 0; i < rows.size(); i++)
 		{
 			Row row = rows.get(i);
-			int y = top + (int) Math.round(i * (ROW_H + 1) - chapterScroll);
+			int y = listTop + (int) Math.round(i * ROW_H - chapterScroll);
 
-			if (y + ROW_H < top || y > top + listH)
+			if (y + ROW_H <= listTop || y > listTop + listH)
 			{
 				// 没画出来的行要清空命中矩形，避免滚出视野后还能被点到
 				row.y = -1000;
@@ -709,50 +674,46 @@ public final class QuestTreeScreen
 				continue;
 			}
 
-			row.x = x + 3;
+			row.x = x + 1;
 			row.y = y;
-			row.w = width - 6;
+			row.w = width - 2;
 			row.h = ROW_H;
 
-			boolean hover = mx >= row.x && mx < row.x + row.w && my >= y && my < y + ROW_H;
+			boolean hover = inRect(mx, my, row.x, y, row.w, ROW_H);
 			boolean selected = chapter != null && chapter.id == row.chapter.id;
 
 			if (selected)
 			{
-				fill(row.x, y, row.w, ROW_H, ThemeProperties.SELECTED_HILITE_1.get(row.chapter));
-				fill(row.x, y, row.w / 2, ROW_H, ThemeProperties.SELECTED_HILITE_2.get(row.chapter));
+				// 1.20：选中行整行渐变高亮 + 灰色细框
+				gradientH(row.x, y, row.w, ROW_H, ThemeProperties.SELECTED_HILITE_1.get(row.chapter), ThemeProperties.SELECTED_HILITE_2.get(row.chapter));
+				frame(row.x, y, row.w, ROW_H, Color4I.GRAY.withAlpha(192));
 			}
 			else if (hover)
 			{
-				THEME.drawButton(row.x, y, row.w, ROW_H, WidgetType.MOUSE_OVER);
+				fill(row.x, y, row.w, ROW_H, WHITE.withAlpha(40));
 			}
 
-			icon(row.chapter.getIcon(), row.x + 2 + row.depth * 6, y + 1, 12, 12);
+			int indent = row.depth * 7;
+			icon(row.chapter.getIcon(), row.x + 2 + indent, y + 1, 12, 12);
 
 			Color4I textColor = selected || hover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get();
-			text(rowText(row, row.w - 20 - row.depth * 6), row.x + 17 + row.depth * 6, y + 3, textColor.rgba());
+			text(rowText(row, row.w - 20 - indent - 16), row.x + 16 + indent, y + 3, textColor.rgba());
+
+			// 右侧状态标记：1.20 ChapterButton 是 8x8，距右边缘 12px
+			if (row.chapter.quests.isEmpty() && !row.chapter.hasChildren())
+			{
+				icon(ThemeProperties.CLOSE_ICON.get(), row.x + row.w - 11, y + 3, 8, 8);
+			}
+			else if (data != null && uuid != null && row.chapter.hasUnclaimedRewards(uuid, data, true))
+			{
+				icon(ThemeProperties.ALERT_ICON.get(), row.x + row.w - 11, y + 3, 8, 8);
+			}
+			else if (data != null && row.chapter.isComplete(data))
+			{
+				icon(ThemeProperties.CHECK_ICON.get(), row.x + row.w - 11, y + 3, 8, 8);
+			}
 		}
-
-		// 新建章节行
-		int addY = top + listH + 2;
-		boolean addHover = mx >= x + 3 && mx < x + width - 3 && my >= addY && my < addY + ROW_H;
-
-		if (addHover)
-		{
-			THEME.drawButton(x + 3, addY, width - 6, ROW_H, WidgetType.MOUSE_OVER);
-		}
-
-		icon(ThemeProperties.ADD_ICON.get(), x + 5, addY + 1, 12, 12);
-		text(I18n.format("ftbquests.chapter"), x + 20, addY + 3, (addHover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get()).rgba());
-
-		rowAddX = x + 3;
-		rowAddY = addY;
-		rowAddW = width - 6;
 	}
-
-	private int rowAddX = 0;
-	private int rowAddY = -1000;
-	private int rowAddW = 0;
 
 	// ------------------------------------------------------------------ 任务画布
 
@@ -818,7 +779,7 @@ public final class QuestTreeScreen
 
 		if (!ClientQuestFile.exists())
 		{
-			buttons.add(new ScreenButton(x, ph - BTN - 1, ThemeProperties.CLOSE_ICON.get(), MCHelper::closeScreen));
+			buttons.add(new ScreenButton(x, ph - BTN_H - 1, ThemeProperties.CLOSE_ICON.get(), MCHelper::closeScreen));
 			return;
 		}
 
@@ -833,24 +794,24 @@ public final class QuestTreeScreen
 				new GuiRewardNotifications().openGui();
 				new MessageClaimAllRewards().sendToServer();
 			}));
-			y += BTN;
+			y += BTN_H;
 		}
 
 		if (!ClientQuestFile.INSTANCE.emergencyItems.isEmpty() && (self != null || canEdit()))
 		{
 			buttons.add(new ScreenButton(x, y, ThemeProperties.EMERGENCY_ITEMS_ICON.get(), () -> new GuiEmergencyItems().openGui()));
-			y += BTN;
+			y += BTN_H;
 		}
 
 		buttons.add(new ScreenButton(x, y, ThemeProperties.REWARD_TABLE_ICON.get(), () -> new GuiRewardTables().openGui()));
-		y += BTN;
+		y += BTN_H;
 
 		if (canEdit())
 		{
 			buttons.add(new ScreenButton(x, y, ThemeProperties.SETTINGS_ICON.get(), () -> ClientQuestFile.INSTANCE.onEditButtonClicked()));
 		}
 
-		buttons.add(new ScreenButton(x, ph - BTN - 1, ThemeProperties.CLOSE_ICON.get(), MCHelper::closeScreen));
+		buttons.add(new ScreenButton(x, ph - BTN_H - 1, ThemeProperties.CLOSE_ICON.get(), MCHelper::closeScreen));
 	}
 
 	private void drawOtherButtons(int mx, int my)
@@ -859,10 +820,13 @@ public final class QuestTreeScreen
 
 		for (ScreenButton button : buttons)
 		{
-			boolean hover = inRect(mx, my, button.x, button.y, BTN, BTN);
-			// 用 ftblib 主题的按钮贴图（9-patch），和原版按钮完全一致
-			THEME.drawButton(button.x, button.y, BTN, BTN, hover ? WidgetType.MOUSE_OVER : WidgetType.NORMAL);
-			icon(button.icon, button.x + 2, button.y + 2, BTN - 4, BTN - 4);
+			// 1.20 TabButton：不画 9-patch，只在悬停时叠一层半透明底，16x16 图标居中
+			if (inRect(mx, my, button.x, button.y, BTN, BTN_H))
+			{
+				fill(button.x + 1, button.y, BTN - 2, BTN_H, ThemeProperties.WIDGET_BACKGROUND.get());
+			}
+
+			icon(button.icon, button.x + 2, button.y + 1, 16, 16);
 		}
 	}
 
@@ -872,7 +836,7 @@ public final class QuestTreeScreen
 
 		for (ScreenButton b : buttons)
 		{
-			if (inRect(mx, my, b.x, b.y, BTN, BTN))
+			if (inRect(mx, my, b.x, b.y, BTN, BTN_H))
 			{
 				Interactable.playButtonClickSound();
 				b.action.run();
@@ -1054,7 +1018,7 @@ public final class QuestTreeScreen
 		}
 
 		// 章节面板浮在画布上时，被盖住的任务不应该再显示悬停提示
-		if (chapterSlide > 0 && mx >= SIDE && mx < SIDE + chapterPanelWidth() && my >= 1 && my < ph - 1)
+		if (chapterSlide > 0 && mx >= 0 && mx < chapterPanelWidth() && my >= 1 && my < ph - 1)
 		{
 			return;
 		}
@@ -1289,23 +1253,10 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		// 左侧章节标签
-		for (ChapterTab tab : chapterTabs)
+		// 左下角 20px 条是展开按钮（1.20 ExpandChaptersButton），鼠标移上去就会展开；点击直接展开并保持
+		if (button == 0 && chapterSlide <= 0 && mx >= 0 && mx < SIDE && my >= 1 && my < ph - 1)
 		{
-			if (!inRect(mx, my, tab.x, tab.y, tab.w, tab.h))
-			{
-				continue;
-			}
-
-			if (button == 0)
-			{
-				selectChapter(tab.chapter);
-			}
-			else if (button == 1 && canEdit())
-			{
-				openChapterMenu(tab.chapter, mx, my);
-			}
-
+			chapterPinned = true;
 			return;
 		}
 
@@ -1313,14 +1264,22 @@ public final class QuestTreeScreen
 		if (chapterSlide > 0)
 		{
 			int width = chapterPanelWidth();
-			int panelX = SIDE;
+			int panelX = 0;
 
 			if (mx >= panelX && mx < panelX + width)
 			{
-				// 命中区和绘制位置保持一致（标题行内 top+3）
-				if (button == 0 && inRect(mx, my, rightOf(panelX, width) - 12, 6, 10, 10))
+				// 命中区和绘制位置保持一致：标题行右侧 12x12 图钉 / 新建
+				int pinX = panelX + width - 14;
+
+				if (button == 0 && inRect(mx, my, pinX, 4, 12, 12))
 				{
 					chapterPinned = !chapterPinned;
+					return;
+				}
+
+				if (button == 0 && canEdit() && inRect(mx, my, pinX - 16, 4, 12, 12))
+				{
+					addChapter();
 					return;
 				}
 
@@ -1339,12 +1298,6 @@ public final class QuestTreeScreen
 
 						return;
 					}
-				}
-
-				if (button == 0 && inRect(mx, my, rowAddX, rowAddY, rowAddW, ROW_H))
-				{
-					addChapter();
-					return;
 				}
 
 				return;
@@ -1484,11 +1437,6 @@ public final class QuestTreeScreen
 		}
 	}
 
-	private static int rightOf(int x, int width)
-	{
-		return x + width - 2;
-	}
-
 	private void scroll(UpOrDown direction, int mx, int my)
 	{
 		refreshFrame();
@@ -1516,7 +1464,7 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		if (chapterSlide > 0 && mx >= SIDE && mx < SIDE + chapterPanelWidth() && my >= 1 && my < ph - 1)
+		if (chapterSlide > 0 && mx >= 0 && mx < chapterPanelWidth() && my >= 1 && my < ph - 1)
 		{
 			chapterScroll -= amount * 15D;
 			return;

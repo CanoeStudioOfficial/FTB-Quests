@@ -49,7 +49,12 @@ final class QuestTreeDetail
 {
 	private static final int SLOT = 18;
 	private static final int SLOT_GAP = 2;
-	private static final int GRID_Y = 32;
+	/** 标题栏高度：1.20 是 titleField.height + 8，也就是 22 */
+	private static final int HEADER = 22;
+	/** 任务/奖励标签行高度（1.20 内容面板标签在 y=2..15） */
+	private static final int LABEL_H = 16;
+	/** 任务/奖励网格起始 y：标题栏 + 标签行 */
+	private static final int GRID_Y = HEADER + LABEL_H;
 	private static final int C_PANEL_TEXT = 0xFFFFFFFF;
 
 	private final QuestTreeScreen screen;
@@ -129,7 +134,7 @@ final class QuestTreeDetail
 
 		ww = MathHelper.clamp(ww, 70, 140);
 
-		int width = Math.max(200, font.getStringWidth(quest.getTitle()) + 50);
+		int width = Math.max(200, font.getStringWidth(quest.getTitle()) + 54);
 		width = Math.max(width, ww * 2 + 10);
 		width = Math.max(width, quest.minWidth);
 
@@ -185,10 +190,15 @@ final class QuestTreeDetail
 			}
 		}
 
-		int top = 44 + gridHeight;
-		int height = Math.max(top, Math.min(top + lines.size() * 9 + 8, screen.ph - 10));
+		// 1.20 解剖：网格底 +6 是分隔线，再 +6 是描述区（panelText 在 16+h+12）
+		int top = GRID_Y + gridHeight;
+		int textY = top + 12;
+		int minHeight = top + 6;
+		// 有指南页时在描述下方留出居中的打开按钮
+		int guideExtra = quest.guidePage.isEmpty() ? 0 : 16;
+		int height = Math.max(minHeight, Math.min(textY + lines.size() * 9 + 6 + guideExtra, screen.ph - 10));
 		// 面板整体不能超出屏幕，否则居中出现负坐标
-		height = Math.min(height, screen.ph - 4);
+		height = Math.min(height, Math.max(minHeight, screen.ph - 4));
 
 		w = width;
 		h = height;
@@ -197,7 +207,7 @@ final class QuestTreeDetail
 		w2 = width2;
 		cols = colCount;
 		gridH = gridHeight;
-		textTop = top;
+		textTop = textY;
 		taskSlots = taskCount;
 		rewardSlots = rewardCount;
 		return true;
@@ -208,13 +218,13 @@ final class QuestTreeDetail
 	{
 		int usedCols = Math.min(cols, Math.max(1, total));
 		int gridW = usedCols * (SLOT + SLOT_GAP) - SLOT_GAP;
-		// 左右半区：左 x+1 .. x+w2-1，右 x+w2+1 .. x+w-2，两半等宽
-		int halfW = w2 - 1;
+		// 左右半区：1.20 里任务面板在 x=2..w2-1，奖励面板在 x=w2+2..w-1，宽度都是 w2-3
+		int halfW = w2 - 3;
 		int offX = Math.max(0, (halfW - gridW) / 2);
 		int rows = Math.max(1, (total + cols - 1) / cols);
 		int maxRows = Math.max(1, (Math.max(taskSlots, rewardSlots) + cols - 1) / cols);
 		int offY = Math.max(0, (maxRows - rows) * (SLOT + SLOT_GAP) / 2);
-		int sx = x + (reward ? w2 + 1 : 1) + offX + (index % cols) * (SLOT + SLOT_GAP);
+		int sx = x + (reward ? w2 + 2 : 2) + offX + (index % cols) * (SLOT + SLOT_GAP);
 		int sy = y + GRID_Y + offY + (index / cols) * (SLOT + SLOT_GAP);
 		return new int[] {sx, sy, SLOT, SLOT};
 	}
@@ -242,25 +252,26 @@ final class QuestTreeDetail
 		fill(0, 0, screen.pw, screen.ph, Color4I.DARK_GRAY.withAlpha(120));
 		icon(ThemeProperties.QUEST_VIEW_BACKGROUND.get(quest), x, y, w, h);
 
-		theme.drawString(trim(quest.getTitle(), w - 44), x + w / 2, y + 4, ThemeProperties.QUEST_VIEW_TITLE.get(quest), Theme.CENTERED);
-		icon(quest.getIcon(), x + 2, y + 2, 12, 12);
-		border.draw(x + 1, y + 15, w - 2, 1);
+		// 1.20 ViewQuestPanel：22px 标题栏，16x16 图标，标题居中，右侧关闭/图钉
+		theme.drawString(trim(quest.getTitle(), w - 54), x + w / 2, y + 5, ThemeProperties.QUEST_VIEW_TITLE.get(quest), Theme.CENTERED);
+		icon(quest.getIcon(), x + 4, y + 4, 16, 16);
+		border.draw(x + 1, y + HEADER - 1, w - 2, 1);
 
 		boolean pinned = ClientQuestFile.exists() && ClientQuestFile.INSTANCE.pinnedQuests.contains(quest.id);
-		button(x + w - 14, y + 2, 12, ThemeProperties.CLOSE_ICON.get(), mx, my);
-		button(x + w - 26, y + 2, 12, pinned ? ThemeProperties.PIN_ICON_ON.get() : ThemeProperties.PIN_ICON_OFF.get(), mx, my);
-		button(x + 1, y + 17, 13, ThemeProperties.LEFT_ARROW.get().withColor(border), mx, my);
-		button(x + w - 14, y + 17, 13, ThemeProperties.RIGHT_ARROW.get().withColor(border), mx, my);
+		button(x + w - 18, y + 4, 16, ThemeProperties.CLOSE_ICON.get(), mx, my);
+		button(x + w - 36, y + 4, 16, pinned ? ThemeProperties.PIN_ICON_ON.get() : ThemeProperties.PIN_ICON_OFF.get(), mx, my);
+		button(x, y + HEADER + 2, 13, ThemeProperties.LEFT_ARROW.get().withColor(border), mx, my);
+		button(x + w - 13, y + HEADER + 2, 13, ThemeProperties.RIGHT_ARROW.get().withColor(border), mx, my);
 
-		// 双列半区的水平中心：左半 x+1..x+w2-1，右半 x+w2+1..x+w-2
-		int leftCenter = x + 1 + (w2 - 1) / 2;
-		int rightCenter = leftCenter + w2 + 1;
+		// 双列半区的水平中心：1.20 左半 x+2..x+w2-1，右半 x+w2+2..x+w-1
+		int leftCenter = x + 2 + (w2 - 3) / 2;
+		int rightCenter = x + w2 + 2 + (w2 - 3) / 2;
 
-		theme.drawString(I18n.format("ftbquests.tasks"), leftCenter, y + 20, ThemeProperties.TASKS_TEXT_COLOR.get(quest), Theme.CENTERED);
-		theme.drawString(I18n.format("ftbquests.rewards"), rightCenter, y + 20, ThemeProperties.REWARDS_TEXT_COLOR.get(quest), Theme.CENTERED);
+		theme.drawString(I18n.format("ftbquests.tasks"), leftCenter, y + HEADER + 4, ThemeProperties.TASKS_TEXT_COLOR.get(quest), Theme.CENTERED);
+		theme.drawString(I18n.format("ftbquests.rewards"), rightCenter, y + HEADER + 4, ThemeProperties.REWARDS_TEXT_COLOR.get(quest), Theme.CENTERED);
 
-		fill(x + w2, y + 16, 1, 22 + gridH, border);
-		fill(x + 1, y + 38 + gridH, w - 2, 1, border);
+		fill(x + w2, y + HEADER, 1, LABEL_H + gridH + 6, border);
+		fill(x + 1, y + GRID_Y + gridH + 6, w - 2, 1, border);
 
 		if (quest.tasks.isEmpty() && !editing)
 		{
@@ -396,7 +407,7 @@ final class QuestTreeDetail
 
 		if (!quest.guidePage.isEmpty())
 		{
-			button(x + 2, y + h - 14, 12, GuiIcons.INFO, mx, my);
+			button(x + w / 2 - 6, y + h - 14, 12, GuiIcons.INFO, mx, my);
 		}
 
 		if (!tooltip.isEmpty())
@@ -421,35 +432,35 @@ final class QuestTreeDetail
 			return;
 		}
 
-		if (inRect(mx, my, x + w - 14, y + 2, 12, 12))
+		if (inRect(mx, my, x + w - 18, y + 4, 16, 16))
 		{
 			Interactable.playButtonClickSound();
 			viewed = null;
 			return;
 		}
 
-		if (inRect(mx, my, x + w - 26, y + 2, 12, 12))
+		if (inRect(mx, my, x + w - 36, y + 4, 16, 16))
 		{
 			Interactable.playButtonClickSound();
 			new MessageTogglePinned(quest.id).sendToServer();
 			return;
 		}
 
-		if (inRect(mx, my, x + 1, y + 17, 13, 13))
+		if (inRect(mx, my, x, y + HEADER + 2, 13, 13))
 		{
 			Interactable.playButtonClickSound();
 			screen.openDependencyList(quest, true);
 			return;
 		}
 
-		if (inRect(mx, my, x + w - 14, y + 17, 13, 13))
+		if (inRect(mx, my, x + w - 13, y + HEADER + 2, 13, 13))
 		{
 			Interactable.playButtonClickSound();
 			screen.openDependencyList(quest, false);
 			return;
 		}
 
-		if (!quest.guidePage.isEmpty() && inRect(mx, my, x + 2, y + h - 14, 12, 12))
+		if (!quest.guidePage.isEmpty() && inRect(mx, my, x + w / 2 - 6, y + h - 14, 12, 12))
 		{
 			Interactable.playButtonClickSound();
 			screen.handleClick("guide", quest.guidePage);
