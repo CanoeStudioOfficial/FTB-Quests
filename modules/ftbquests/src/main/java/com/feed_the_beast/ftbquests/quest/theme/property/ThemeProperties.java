@@ -15,6 +15,9 @@ public interface ThemeProperties
 {
 	//Main GUI
 	IconProperty BACKGROUND = new IconProperty("background");
+	IconProperty CHAPTER_PANEL_BACKGROUND = new IconProperty("chapter_panel_background");
+	ColorProperty SELECTED_HILITE_1 = new ColorProperty("selected_chapter_highlight_1");
+	ColorProperty SELECTED_HILITE_2 = new ColorProperty("selected_chapter_highlight_2");
 	StringProperty EXTRA_QUEST_SHAPES = new StringProperty("extra_quest_shapes");
 
 	//Text Color
@@ -178,6 +181,8 @@ public interface ThemeProperties
 	IconProperty EDIT_ICON = new IconProperty("edit_icon");
 	IconProperty MOVE_UP_ICON = new IconProperty("move_up_icon");
 	IconProperty MOVE_DOWN_ICON = new IconProperty("move_down_icon");
+	IconProperty LEFT_ARROW = new IconProperty("left_arrow");
+	IconProperty RIGHT_ARROW = new IconProperty("right_arrow");
 
 	//Quest window
 	IconProperty ICON = new IconProperty("icon");
@@ -189,8 +194,12 @@ public interface ThemeProperties
 	ColorProperty QUEST_VIEW_TITLE = new ColorProperty("quest_view_title");
 	ColorProperty QUEST_COMPLETED_COLOR = new ColorProperty("quest_completed_color");
 	ColorProperty QUEST_STARTED_COLOR = new ColorProperty("quest_started_color");
+	ColorProperty QUEST_NOT_STARTED_COLOR = new ColorProperty("quest_not_started_color");
+	ColorProperty QUEST_LOCKED_COLOR = new ColorProperty("quest_locked_color");
 	IconProperty DEPENDENCY_LINE_TEXTURE = new IconProperty("dependency_line_texture");
 	ColorProperty DEPENDENCY_LINE_COMPLETED_COLOR = new ColorProperty("dependency_line_completed_color");
+	ColorProperty DEPENDENCY_LINE_UNCOMPLETED_COLOR = new ColorProperty("dependency_line_uncompleted_color");
+	ColorProperty DEPENDENCY_LINE_UNAVAILABLE_COLOR = new ColorProperty("dependency_line_unavailable_color");
 	ColorProperty DEPENDENCY_LINE_REQUIRES_COLOR = new ColorProperty("dependency_line_requires_color");
 	ColorProperty DEPENDENCY_LINE_REQUIRED_FOR_COLOR = new ColorProperty("dependency_line_required_for_color");
 	DoubleProperty DEPENDENCY_LINE_SELECTED_SPEED = new DoubleProperty("dependency_line_selected_speed", 0D, 1000D);

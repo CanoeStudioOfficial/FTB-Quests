@@ -3,6 +3,8 @@ package com.feed_the_beast.ftbquests.client;
 import com.feed_the_beast.ftblib.lib.client.ClientUtils;
 import com.feed_the_beast.ftblib.lib.gui.GuiBase;
 import com.feed_the_beast.ftblib.net.MessageMyTeamGui;
+import com.feed_the_beast.ftbquests.client.mui.QuestTreeScreen;
+import com.feed_the_beast.ftbquests.client.mui.QuestTreeScreen;
 import com.feed_the_beast.ftbquests.gui.tree.GuiQuestTree;
 import com.feed_the_beast.ftbquests.integration.jei.FTBQuestsJEIHelper;
 import com.feed_the_beast.ftbquests.net.MessageSyncQuests;
@@ -228,6 +230,9 @@ public class ClientQuestFile extends QuestFile
 		{
 			questTreeGui.questPanel.scrollTo(scrollX, scrollY);
 		}
+
+		// ModularUI 版任务界面不依赖轮询，这里直接通知它重建控件
+		QuestTreeScreen.onFileChanged();
 	}
 
 	public void openQuestGui(EntityPlayer player)
@@ -238,7 +243,8 @@ public class ClientQuestFile extends QuestFile
 		}
 		else if (existsWithTeam())
 		{
-			questGui.openGui();
+			// 直接打开 ModularUI 版任务界面，不再走旧版 GuiQuestTree
+			QuestTreeScreen.open();
 		}
 		else
 		{
