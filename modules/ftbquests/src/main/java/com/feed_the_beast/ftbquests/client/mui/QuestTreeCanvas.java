@@ -6,6 +6,7 @@ import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.icon.ImageIcon;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.client.LangIcons;
 import com.feed_the_beast.ftbquests.quest.Chapter;
 import com.feed_the_beast.ftbquests.quest.ChapterImage;
 import com.feed_the_beast.ftbquests.quest.Quest;
@@ -103,7 +104,7 @@ final class QuestTreeCanvas
 				GlStateManager.translate(r[0] + r[2] / 2F, r[1] + r[3] / 2F, 0F);
 				GlStateManager.rotate((float) image.rotation, 0F, 0F, 1F);
 				GlStateManager.scale(r[2] * 0.5F, r[3] * 0.5F, 1F);
-				icon(image.image, -1, -1, 2, 2);
+				icon(LangIcons.get(image.image), -1, -1, 2, 2);
 				GlStateManager.popMatrix();
 			}
 
@@ -182,8 +183,7 @@ final class QuestTreeCanvas
 		}
 
 		int iconSize = Math.max(4, r[2] * 2 / 3);
-		icon(quest.getIcon(), r[0] + (r[2] - iconSize) / 2, r[1] + (r[3] - iconSize) / 2, iconSize, iconSize);
-
+		icon(LangIcons.get(quest.getIcon()), r[0] + (r[2] - iconSize) / 2, r[1] + (r[3] - iconSize) / 2, iconSize, iconSize);
 		// 正在查看 / 选中的任务：白色呼吸描边（和原版一样用正弦调制 alpha）
 		if (quest == s.detail.viewed || s.movingQuest == quest || s.selected.contains(quest))
 		{

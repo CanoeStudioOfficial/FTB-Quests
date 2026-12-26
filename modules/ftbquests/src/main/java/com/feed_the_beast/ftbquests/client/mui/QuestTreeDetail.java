@@ -8,6 +8,7 @@ import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftbquests.client.ClientQuestData;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.client.LangIcons;
 import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
 import com.feed_the_beast.ftbquests.net.MessageTogglePinned;
 import com.feed_the_beast.ftbquests.quest.Quest;
@@ -254,7 +255,7 @@ final class QuestTreeDetail
 
 		// 1.20 ViewQuestPanel：22px 标题栏，16x16 图标，标题居中，右侧关闭/图钉
 		theme.drawString(trim(quest.getTitle(), w - 54), x + w / 2, y + 5, ThemeProperties.QUEST_VIEW_TITLE.get(quest), Theme.CENTERED);
-		icon(quest.getIcon(), x + 4, y + 4, 16, 16);
+		icon(LangIcons.get(quest.getIcon()), x + 4, y + 4, 16, 16);
 		border.draw(x + 1, y + HEADER - 1, w - 2, 1);
 
 		boolean pinned = ClientQuestFile.exists() && ClientQuestFile.INSTANCE.pinnedQuests.contains(quest.id);

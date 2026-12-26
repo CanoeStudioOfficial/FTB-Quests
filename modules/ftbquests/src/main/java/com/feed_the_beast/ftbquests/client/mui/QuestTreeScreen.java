@@ -28,6 +28,7 @@ import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.client.ClientQuestData;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.client.LangIcons;
 import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
 import com.feed_the_beast.ftbquests.gui.GuiEmergencyItems;
 import com.feed_the_beast.ftbquests.gui.GuiRewardNotifications;
@@ -780,7 +781,7 @@ public final class QuestTreeScreen
 				iconX += 9;
 			}
 
-			icon(row.chapter.getIcon(), iconX, y + 1, 12, 12);
+			icon(LangIcons.get(row.chapter.getIcon()), iconX, y + 1, 12, 12);
 
 			Color4I textColor = selected || hover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get();
 			text(rowText(row, row.w - 20 - indent - (row.hasChildren ? 9 : 0) - 16), iconX + 14, y + 3, textColor.rgba());
@@ -1326,8 +1327,9 @@ public final class QuestTreeScreen
 
 	private void click(int button, int mx, int my)
 	{
-		refreshFrame();
-
+		// 注意：这里不能调用 refreshFrame()。它会清空并按新数据重建 rows，
+		// 而行矩形 x/y/w/h 是 drawChapterPanel() 绘制时写进去的，重建后全是 0，
+		// 会导致侧栏的左键选中和右键菜单全部命中失败。绘制每帧都会刷新数据，直接用上一帧的矩形即可。
 		if (picker != null)
 		{
 			clickPicker(button, mx, my);
