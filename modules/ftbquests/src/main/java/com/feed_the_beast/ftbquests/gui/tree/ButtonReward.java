@@ -9,7 +9,6 @@ import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.WidgetType;
 import com.feed_the_beast.ftblib.lib.gui.WrappedIngredient;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
 import com.feed_the_beast.ftbquests.quest.reward.Reward;
@@ -40,7 +39,7 @@ public class ButtonReward extends Button
 	}
 
 	@Override
-	public void addMouseOverText(TooltipList list)
+	public void addMouseOverText(List<String> list)
 	{
 		if (isShiftKeyDown() && isCtrlKeyDown())
 		{
@@ -66,7 +65,7 @@ public class ButtonReward extends Button
 				}
 			}
 
-			list.blankLine();
+			list.add("");
 			reward.addMouseOverText(list);
 			list.add(TextFormatting.BLUE.toString() + TextFormatting.UNDERLINE + I18n.format("ftbquests.reward.team_reward"));
 		}

@@ -7,7 +7,6 @@ import com.feed_the_beast.ftblib.lib.gui.SimpleTextButton;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiButtonListBase;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
 import com.feed_the_beast.ftbquests.quest.Quest;
@@ -46,7 +45,7 @@ public class GuiSelectQuestObject extends GuiButtonListBase
 		}
 
 		@Override
-		public void addMouseOverText(TooltipList list)
+		public void addMouseOverText(List<String> list)
 		{
 			if (object == null)
 			{

@@ -26,7 +26,6 @@ import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.icon.ItemIcon;
 import com.feed_the_beast.ftblib.lib.util.InvUtils;
 import com.feed_the_beast.ftblib.lib.util.NBTUtils;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiScreen;
@@ -92,7 +91,7 @@ public class GuiSelectItemStack extends GuiBase
 		}
 
 		@Override
-		public void addMouseOverText(TooltipList list)
+		public void addMouseOverText(List<String> list)
 		{
 		}
 

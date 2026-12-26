@@ -1,7 +1,6 @@
 package com.feed_the_beast.ftbquests.quest.reward;
 
 import com.feed_the_beast.ftblib.lib.gui.GuiHelper;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftbquests.gui.GuiSelectChoiceReward;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -44,7 +43,7 @@ public class ChoiceReward extends RandomReward
 
 	@Override
 	@SideOnly(Side.CLIENT)
-	public void addMouseOverText(TooltipList list)
+	public void addMouseOverText(List<String> list)
 	{
 		if (getTable() != null)
 		{

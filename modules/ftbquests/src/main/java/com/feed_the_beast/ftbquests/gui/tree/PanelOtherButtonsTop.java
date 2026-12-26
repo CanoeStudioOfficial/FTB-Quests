@@ -26,8 +26,6 @@ public class PanelOtherButtonsTop extends PanelOtherButtons
 			add(new ButtonCollectRewards(this, r));
 		}
 
-		add(new ButtonAutopin(this));
-
 		if (Loader.isModLoaded("ftbguides"))
 		{
 			add(new ButtonOpenGuides(this));
@@ -41,11 +39,6 @@ public class PanelOtherButtonsTop extends PanelOtherButtons
 		if (!ThemeProperties.WIKI_URL.get().equals("-"))
 		{
 			add(new ButtonWiki(this));
-		}
-
-		if (Loader.isModLoaded("ftbmoney"))
-		{
-			add(new ButtonOpenShop(this));
 		}
 	}
 

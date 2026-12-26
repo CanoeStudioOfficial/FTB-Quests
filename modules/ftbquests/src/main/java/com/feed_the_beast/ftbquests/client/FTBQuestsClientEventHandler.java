@@ -6,6 +6,7 @@ import com.feed_the_beast.ftblib.lib.gui.GuiHelper;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.block.BlockDetector;
+import com.feed_the_beast.ftbquests.client.mui.QuestTreeScreen;
 import com.feed_the_beast.ftbquests.events.ClearFileCacheEvent;
 import com.feed_the_beast.ftbquests.item.FTBQuestsItems;
 import com.feed_the_beast.ftbquests.item.ItemLootCrate;
@@ -146,6 +147,11 @@ public class FTBQuestsClientEventHandler
 		if (FTBQuestsClient.KEY_QUESTS.isPressed())
 		{
 			ClientQuestFile.INSTANCE.openQuestGui(Minecraft.getMinecraft().player);
+		}
+
+		if (FTBQuestsClient.KEY_QUEST_UI.isPressed())
+		{
+			QuestTreeScreen.open();
 		}
 	}
 

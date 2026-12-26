@@ -1,6 +1,5 @@
 package com.feed_the_beast.ftblib.lib.gui;
 
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
@@ -110,7 +109,7 @@ public class Widget implements IGuiWrapper
 		return WidgetType.mouseOver(isMouseOver());
 	}
 
-	public void addMouseOverText(TooltipList list)
+	public void addMouseOverText(List<String> list)
 	{
 		String title = getTitle();
 
@@ -118,23 +117,6 @@ public class Widget implements IGuiWrapper
 		{
 			list.add(title);
 		}
-	}
-
-	/**
-	 * Compatibility bridge for mods compiled against the old List&lt;String&gt; signature
-	 */
-	@Deprecated
-	public void addMouseOverText(List<String> list)
-	{
-		if (list instanceof TooltipList)
-		{
-			addMouseOverText((TooltipList) list);
-			return;
-		}
-
-		TooltipList tooltipList = new TooltipList();
-		addMouseOverText(tooltipList);
-		list.addAll(tooltipList);
 	}
 
 	public final boolean isMouseOver()

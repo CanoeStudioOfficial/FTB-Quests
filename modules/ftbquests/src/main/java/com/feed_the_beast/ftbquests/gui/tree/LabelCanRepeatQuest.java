@@ -4,8 +4,9 @@ import com.feed_the_beast.ftblib.lib.gui.GuiIcons;
 import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.Widget;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import net.minecraft.client.resources.I18n;
+
+import java.util.List;
 
 /**
  * @author LatvianModder
@@ -18,7 +19,7 @@ public class LabelCanRepeatQuest extends Widget
 	}
 
 	@Override
-	public void addMouseOverText(TooltipList list)
+	public void addMouseOverText(List<String> list)
 	{
 		list.add(I18n.format("ftbquests.quest.can_repeat"));
 	}

@@ -2,7 +2,6 @@ package com.feed_the_beast.ftblib.lib.gui;
 
 import com.feed_the_beast.ftblib.lib.ClientATHelper;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
-import com.feed_the_beast.ftblib.lib.util.StringUtils;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.FontRenderer;
@@ -325,13 +324,6 @@ public class GuiHelper
 			default:
 				return "";
 		}
-	}
-
-	public static int getStringWidth(Theme theme, String text)
-	{
-		int width = theme.getStringWidth(text);
-		int estimate = StringUtils.getEstimatedStringWidth(text);
-		return width < estimate ? estimate : width;
 	}
 
 	public static void addStackTooltip(ItemStack stack, List<String> list)

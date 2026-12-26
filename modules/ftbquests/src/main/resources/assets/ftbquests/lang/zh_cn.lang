@@ -70,6 +70,7 @@ itemGroup.ftbquests=FTB Quests
 sidebar_button.ftbquests.quests=任务
 sidebar_button.ftbquests.quests.no_team=加入一个队伍来完成任务！
 key.ftbquests.quests=打开任务
+key.ftbquests.quest_ui=任务界面（ModularUI，只读）
 
 ftbquests.unnamed=未命名
 ftbquests.team=队伍

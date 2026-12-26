@@ -6,7 +6,6 @@ import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.gui.SimpleTextButton;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiButtonListBase;
 import com.feed_the_beast.ftblib.lib.icon.ItemIcon;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.Criterion;
@@ -68,7 +67,7 @@ public class CommandListAdvancements extends CmdBase
 						}
 
 						@Override
-						public void addMouseOverText(TooltipList list)
+						public void addMouseOverText(List<String> list)
 						{
 							super.addMouseOverText(list);
 							list.add(TextFormatting.GRAY + advancement.getId().toString());

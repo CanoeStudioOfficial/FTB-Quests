@@ -7,8 +7,6 @@ import com.feed_the_beast.ftblib.lib.gui.GuiHelper;
 import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfig;
-import com.feed_the_beast.ftblib.lib.icon.Color4I;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
@@ -40,7 +38,7 @@ public class ButtonChapterImage extends Button
 	@Override
 	public boolean checkMouseOver(int mouseX, int mouseY)
 	{
-		if (treeGui.questPanel.mouseOverQuest != null || treeGui.movingObjects || treeGui.viewQuestPanel.isMouseOver())
+		if (treeGui.questPanel.mouseOverQuest != null || treeGui.movingObjects || treeGui.viewQuestPanel.isMouseOver() || treeGui.chapterHoverPanel.isMouseOverAnyWidget())
 		{
 			return false;
 		}
@@ -88,7 +86,7 @@ public class ButtonChapterImage extends Button
 			})
 			{
 				@Override
-				public void addMouseOverText(TooltipList list)
+				public void addMouseOverText(List<String> list)
 				{
 					list.add(TextFormatting.DARK_GRAY + I18n.format("ftbquests.gui.move_tooltip"));
 				}
@@ -121,7 +119,7 @@ public class ButtonChapterImage extends Button
 	}
 
 	@Override
-	public void addMouseOverText(TooltipList list)
+	public void addMouseOverText(List<String> list)
 	{
 		for (String s : chapterImage.hover)
 		{
@@ -133,19 +131,6 @@ public class ButtonChapterImage extends Button
 			{
 				list.add(s);
 			}
-		}
-
-		if (treeGui.file.canEdit())
-		{
-			String s = chapterImage.image.toString();
-			int i = s.lastIndexOf('/');
-
-			if (i >= 0)
-			{
-				s = s.substring(i + 1);
-			}
-
-			list.add(TextFormatting.GRAY.toString() + TextFormatting.ITALIC + "Image: " + s);
 		}
 	}
 
@@ -163,13 +148,6 @@ public class ButtonChapterImage extends Button
 		GlStateManager.rotate((float) chapterImage.rotation, 0, 0, 1);
 		GlStateManager.scale(w / 2D, h / 2D, 1);
 		chapterImage.image.draw(-1, -1, 2, 2);
-
-		if (treeGui.selectedObjects.contains(chapterImage))
-		{
-			Color4I col = Color4I.WHITE.withAlpha((int) (128D + Math.sin(System.currentTimeMillis() * 0.003D) * 50D));
-			col.draw(-1, -1, 2, 2);
-		}
-
 		GlStateManager.popMatrix();
 	}
 }

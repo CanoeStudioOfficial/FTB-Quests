@@ -15,7 +15,6 @@ import com.feed_the_beast.ftblib.lib.gui.misc.GuiButtonListBase;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfig;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfigValue;
 import com.feed_the_beast.ftblib.lib.gui.misc.IConfigValueEditCallback;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.quest.loot.RewardTable;
@@ -115,7 +114,7 @@ public class GuiEditRewardTable extends GuiButtonListBase
 		}
 
 		@Override
-		public void addMouseOverText(TooltipList list)
+		public void addMouseOverText(List<String> list)
 		{
 			super.addMouseOverText(list);
 			reward.reward.addMouseOverText(list);

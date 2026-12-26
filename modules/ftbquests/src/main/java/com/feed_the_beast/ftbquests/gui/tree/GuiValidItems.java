@@ -14,7 +14,6 @@ import com.feed_the_beast.ftblib.lib.gui.misc.CompactGridLayout;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.icon.ItemIcon;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
 import com.feed_the_beast.ftbquests.net.MessageSubmitTask;
@@ -152,7 +151,7 @@ public class GuiValidItems extends GuiBase
 			}
 
 			@Override
-			public void addMouseOverText(TooltipList list)
+			public void addMouseOverText(List<String> list)
 			{
 				if (canClick && !task.consumesResources())
 				{

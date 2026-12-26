@@ -9,7 +9,6 @@ import com.feed_the_beast.ftblib.lib.icon.ItemIcon;
 import com.feed_the_beast.ftblib.lib.io.Bits;
 import com.feed_the_beast.ftblib.lib.io.DataIn;
 import com.feed_the_beast.ftblib.lib.io.DataOut;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftbquests.gui.GuiEditRewardTable;
 import com.feed_the_beast.ftbquests.gui.GuiRewardTables;
 import com.feed_the_beast.ftbquests.gui.tree.GuiQuestTree;
@@ -339,7 +338,7 @@ public final class RewardTable extends QuestObjectBase
 		new GuiEditRewardTable(this, () -> new MessageEditObject(this).sendToServer()).openGui();
 	}
 
-	public void addMouseOverText(TooltipList list, boolean includeWeight, boolean includeEmpty)
+	public void addMouseOverText(List<String> list, boolean includeWeight, boolean includeEmpty)
 	{
 		if (hideTooltip)
 		{

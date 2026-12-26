@@ -12,7 +12,6 @@ import com.feed_the_beast.ftblib.lib.gui.misc.GuiButtonListBase;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
 import com.feed_the_beast.ftblib.lib.util.InvUtils;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
 import com.feed_the_beast.ftbquests.quest.task.ItemTask;
@@ -151,7 +150,7 @@ public class ButtonTask extends Button
 	}
 
 	@Override
-	public void addMouseOverText(TooltipList list)
+	public void addMouseOverText(List<String> list)
 	{
 		if (isShiftKeyDown() && isCtrlKeyDown())
 		{
@@ -164,7 +163,6 @@ public class ButtonTask extends Button
 		}
 
 		TaskData data;
-		boolean addedProgress = false;
 
 		if (treeGui.file.self != null && task.quest.canStartTasks(treeGui.file.self))
 		{
@@ -173,7 +171,6 @@ public class ButtonTask extends Button
 
 			if (maxp > 1L)
 			{
-				addedProgress = true;
 				if (task.hideProgressNumbers())
 				{
 					list.add(TextFormatting.DARK_GREEN + "[" + data.getRelativeProgress() + "%]");
@@ -199,11 +196,6 @@ public class ButtonTask extends Button
 		{
 			data = null;
 			//list.add(TextFormatting.DARK_GRAY + "[0%]");
-		}
-
-		if (addedProgress)
-		{
-			list.blankLine();
 		}
 
 		task.addMouseOverText(list, data);

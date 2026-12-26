@@ -11,7 +11,6 @@ import com.feed_the_beast.ftblib.lib.gui.misc.GuiSelectItemStack;
 import com.feed_the_beast.ftblib.lib.util.StringUtils;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.FTBQuestsCommon;
-import com.feed_the_beast.ftbquests.gui.GuiSelectAdvancementMap;
 import com.feed_the_beast.ftbquests.integration.thaumcraft.GuiSelectThaumcraftResearch;
 import com.feed_the_beast.ftbquests.integration.thaumcraft.ThaumcraftIntegration;
 import com.feed_the_beast.ftbquests.net.MessageSetCustomIcon;
@@ -56,6 +55,7 @@ public class FTBQuestsClient extends FTBQuestsCommon
 {
 	private static final Pattern I18N_PATTERN = Pattern.compile("\\{([a-zA-Z0-9\\._\\-]*?)\\}", Pattern.MULTILINE);
 	public static KeyBinding KEY_QUESTS;
+	public static KeyBinding KEY_QUEST_UI;
 
 	public static String addI18nAndColors(String text)
 	{
@@ -96,6 +96,7 @@ public class FTBQuestsClient extends FTBQuestsCommon
 	public void preInit()
 	{
 		ClientRegistry.registerKeyBinding(KEY_QUESTS = new KeyBinding("key.ftbquests.quests", KeyConflictContext.IN_GAME, KeyModifier.NONE, Keyboard.KEY_NONE, FTBLib.KEY_CATEGORY));
+		ClientRegistry.registerKeyBinding(KEY_QUEST_UI = new KeyBinding("key.ftbquests.quest_ui", KeyConflictContext.IN_GAME, KeyModifier.NONE, Keyboard.KEY_F9, FTBLib.KEY_CATEGORY));
 		((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager()).registerReloadListener(new QuestFileCacheReloader());
 		((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager()).registerReloadListener(new ThemeLoader());
 	}
@@ -177,8 +178,6 @@ public class FTBQuestsClient extends FTBQuestsCommon
 			task.getConfig(task.createSubGroup(group));
 			new GuiEditConfig(group, (g1, sender) -> callback.accept(task)).openGui();
 		});
-
-		FTBQuestsTasks.ADVANCEMENT.setGuiProvider((gui, quest, callback) -> new GuiSelectAdvancementMap(gui, quest, callback).openGui());
 
 		if (Loader.isModLoaded("thaumcraft") && ThaumcraftIntegration.RESEARCH_TASK != null)
 		{

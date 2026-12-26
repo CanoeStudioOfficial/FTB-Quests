@@ -8,7 +8,6 @@ import com.feed_the_beast.ftblib.lib.gui.Panel;
 import com.feed_the_beast.ftblib.lib.gui.SimpleTextButton;
 import com.feed_the_beast.ftblib.lib.gui.WidgetType;
 import com.feed_the_beast.ftblib.lib.gui.misc.GuiButtonListBase;
-import com.feed_the_beast.ftblib.lib.util.TooltipList;
 import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.TextFormatting;
@@ -89,7 +88,7 @@ public class GuiSelectTeam extends GuiButtonListBase
 		}
 
 		@Override
-		public void addMouseOverText(TooltipList list)
+		public void addMouseOverText(List<String> list)
 		{
 			if (!team.description.isEmpty())
 			{

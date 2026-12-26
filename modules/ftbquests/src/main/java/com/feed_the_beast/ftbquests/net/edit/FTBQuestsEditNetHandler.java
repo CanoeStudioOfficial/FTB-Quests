@@ -22,9 +22,6 @@ public class FTBQuestsEditNetHandler
 		EDIT.register(new MessageMoveChapterResponse());
 		EDIT.register(new MessageMoveQuest());
 		EDIT.register(new MessageMoveQuestResponse());
-		EDIT.register(new MessageImportAdvancementTab());
 		EDIT.register(new MessageImportQuestLineResponse());
-		EDIT.register(new MessageRequestAdvancementData());
-		EDIT.register(new MessageSyncAdvancementData());
 	}
 }

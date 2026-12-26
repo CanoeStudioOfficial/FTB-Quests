@@ -3,7 +3,6 @@ package com.feed_the_beast.ftbquests.quest.task;
 import com.feed_the_beast.ftblib.lib.gui.GuiIcons;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.QuestData;
-import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
 
 import javax.annotation.Nullable;
 
@@ -26,7 +25,7 @@ public class CheckmarkTask extends Task
 	@Override
 	public void drawGUI(@Nullable TaskData data, int x, int y, int w, int h)
 	{
-		(data == null || !data.isComplete() ? ThemeProperties.CHECKMARK_TASK_INACTIVE : ThemeProperties.CHECKMARK_TASK_ACTIVE).get(this).draw(x, y, w, h);
+		(data == null || !data.isComplete() ? GuiIcons.ACCEPT_GRAY : GuiIcons.ACCEPT).draw(x, y, w, h);
 	}
 
 	@Override
