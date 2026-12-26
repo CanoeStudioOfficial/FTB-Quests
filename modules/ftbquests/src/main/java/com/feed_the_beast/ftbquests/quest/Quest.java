@@ -71,6 +71,8 @@ public final class Quest extends QuestObject implements Movable
 
 	private String cachedDescription = null;
 	private String[] cachedText = null;
+	/** 上次翻译时用的语言版本，切换语言后副标题/正文缓存需要失效 */
+	private int cachedLangVersion = -1;
 
 	public Quest(Chapter c)
 	{
@@ -824,8 +826,23 @@ public final class Quest extends QuestObject implements Movable
 		}
 	}
 
+	/** 语言切换后清掉副标题和正文缓存，让新语言立即生效 */
+	private void checkLanguageText()
+	{
+		int version = FTBQuestsClient.getLanguageVersion();
+
+		if (version != cachedLangVersion)
+		{
+			cachedLangVersion = version;
+			cachedDescription = null;
+			cachedText = null;
+		}
+	}
+
 	public String getSubtitle()
 	{
+		checkLanguageText();
+
 		if (cachedDescription != null)
 		{
 			return cachedDescription;
@@ -835,7 +852,8 @@ public final class Quest extends QuestObject implements Movable
 
 		if (!textDesc.isEmpty())
 		{
-			cachedDescription = textDesc;
+			// 文本编辑器写入的副标题同样支持 {语言键}
+			cachedDescription = FTBQuestsClient.addI18nAndColors(textDesc);
 			return cachedDescription;
 		}
 
@@ -856,6 +874,8 @@ public final class Quest extends QuestObject implements Movable
 
 	public String[] getDescription()
 	{
+		checkLanguageText();
+
 		if (cachedText != null)
 		{
 			return cachedText;
@@ -865,6 +885,12 @@ public final class Quest extends QuestObject implements Movable
 
 		if (cachedText.length > 0)
 		{
+			// 文本编辑器写入的正文同样支持 {语言键}
+			for (int i = 0; i < cachedText.length; i++)
+			{
+				cachedText[i] = FTBQuestsClient.addI18nAndColors(cachedText[i]);
+			}
+
 			return cachedText;
 		}
 

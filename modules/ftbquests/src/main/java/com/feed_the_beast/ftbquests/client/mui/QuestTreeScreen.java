@@ -1169,7 +1169,8 @@ public final class QuestTreeScreen
 				{
 					if (!line.isEmpty())
 					{
-						lines.add(I18n.format(line));
+						// 与原版 ButtonChapterImage 一致：整行 {key} 才作为语言键翻译，普通文本原样显示
+						lines.add(line.startsWith("{") && line.endsWith("}") ? I18n.format(line.substring(1, line.length() - 1)) : line);
 					}
 				}
 			}

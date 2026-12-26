@@ -56,6 +56,30 @@ public class FTBQuestsClient extends FTBQuestsCommon
 	private static final Pattern I18N_PATTERN = Pattern.compile("\\{([a-zA-Z0-9\\._\\-]*?)\\}", Pattern.MULTILINE);
 	public static KeyBinding KEY_QUESTS;
 	public static KeyBinding KEY_QUEST_UI;
+	private static String lastLanguage = null;
+	private static int languageVersion = 0;
+
+	/** 当前语言码（如 zh_cn）。语言变化时内部版本号 +1，供文本缓存判断是否需要重新翻译。 */
+	public static String getLanguage()
+	{
+		Minecraft mc = Minecraft.getMinecraft();
+		String lang = mc == null || mc.gameSettings == null || mc.gameSettings.language == null ? "" : mc.gameSettings.language;
+
+		if (!lang.equals(lastLanguage))
+		{
+			lastLanguage = lang;
+			languageVersion++;
+		}
+
+		return lang;
+	}
+
+	/** 语言版本号：每次切换语言都会变，文本缓存用它失效。 */
+	public static int getLanguageVersion()
+	{
+		getLanguage();
+		return languageVersion;
+	}
 
 	public static String addI18nAndColors(String text)
 	{

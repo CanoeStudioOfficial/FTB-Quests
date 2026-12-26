@@ -78,6 +78,8 @@ public abstract class QuestObjectBase
 
 	private Icon cachedIcon = null;
 	private String cachedTitle = null;
+	/** 上次翻译时用的语言版本，切换语言后标题缓存需要失效 */
+	private int cachedLangVersion = -1;
 	private QuestObjectText cachedTextFile = null;
 
 	public final String getCodeString()
@@ -327,6 +329,18 @@ public abstract class QuestObjectBase
 
 	public abstract String getAltTitle();
 
+	/** 语言切换后让标题缓存失效，避免继续显示旧语言的文本 */
+	protected final void checkLanguage()
+	{
+		int version = FTBQuestsClient.getLanguageVersion();
+
+		if (version != cachedLangVersion)
+		{
+			cachedLangVersion = version;
+			cachedTitle = null;
+		}
+	}
+
 	public final Icon getIcon()
 	{
 		if (cachedIcon != null)
@@ -361,6 +375,8 @@ public abstract class QuestObjectBase
 
 	public final String getTitle()
 	{
+		checkLanguage();
+
 		if (cachedTitle != null)
 		{
 			return cachedTitle;
@@ -370,7 +386,8 @@ public abstract class QuestObjectBase
 
 		if (!textTitle.isEmpty())
 		{
-			cachedTitle = textTitle;
+			// 文本编辑器写入的标题同样支持 {语言键}
+			cachedTitle = FTBQuestsClient.addI18nAndColors(textTitle);
 			return cachedTitle;
 		}
 
