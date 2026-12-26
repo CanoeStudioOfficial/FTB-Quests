@@ -10,15 +10,25 @@ import com.cleanroommc.modularui.screen.UISettings;
 import com.cleanroommc.modularui.screen.viewport.ModularGuiContext;
 import com.cleanroommc.modularui.theme.WidgetThemeEntry;
 import com.cleanroommc.modularui.widget.Widget;
-import com.feed_the_beast.ftblib.lib.gui.GuiHelper;
+import com.feed_the_beast.ftblib.events.client.CustomClickEvent;
+import com.feed_the_beast.ftblib.lib.client.ClientUtils;
+import com.feed_the_beast.ftblib.lib.config.ConfigGroup;
+import com.feed_the_beast.ftblib.lib.config.ConfigValueInstance;
+import com.feed_the_beast.ftblib.lib.config.IIteratingConfig;
+import com.feed_the_beast.ftblib.lib.gui.GuiIcons;
 import com.feed_the_beast.ftblib.lib.gui.IOpenableGui;
 import com.feed_the_beast.ftblib.lib.gui.Theme;
 import com.feed_the_beast.ftblib.lib.gui.WidgetType;
+import com.feed_the_beast.ftblib.lib.gui.misc.GuiEditConfig;
 import com.feed_the_beast.ftblib.lib.icon.Color4I;
 import com.feed_the_beast.ftblib.lib.icon.Icon;
+import com.feed_the_beast.ftblib.lib.util.NetUtils;
+import com.feed_the_beast.ftblib.lib.util.StringUtils;
+import com.feed_the_beast.ftblib.lib.util.misc.MouseButton;
 import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.client.ClientQuestData;
 import com.feed_the_beast.ftbquests.client.ClientQuestFile;
+import com.feed_the_beast.ftbquests.gui.FTBQuestsTheme;
 import com.feed_the_beast.ftbquests.gui.GuiEmergencyItems;
 import com.feed_the_beast.ftbquests.gui.GuiRewardNotifications;
 import com.feed_the_beast.ftbquests.gui.GuiRewardTables;
@@ -27,39 +37,55 @@ import com.feed_the_beast.ftbquests.net.MessageTogglePinned;
 import com.feed_the_beast.ftbquests.net.edit.MessageChangeProgress;
 import com.feed_the_beast.ftbquests.net.edit.MessageCreateObject;
 import com.feed_the_beast.ftbquests.net.edit.MessageCreateTaskAt;
+import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
 import com.feed_the_beast.ftbquests.net.edit.MessageMoveChapter;
 import com.feed_the_beast.ftbquests.quest.ChangeProgress;
 import com.feed_the_beast.ftbquests.quest.Chapter;
+import com.feed_the_beast.ftbquests.quest.ChapterImage;
+import com.feed_the_beast.ftbquests.quest.Movable;
 import com.feed_the_beast.ftbquests.quest.Quest;
 import com.feed_the_beast.ftbquests.quest.QuestData;
 import com.feed_the_beast.ftbquests.quest.QuestObject;
 import com.feed_the_beast.ftbquests.quest.QuestObjectBase;
-import com.feed_the_beast.ftbquests.quest.QuestShape;
+import com.feed_the_beast.ftbquests.quest.reward.RandomReward;
 import com.feed_the_beast.ftbquests.quest.reward.Reward;
 import com.feed_the_beast.ftbquests.quest.reward.RewardAutoClaim;
 import com.feed_the_beast.ftbquests.quest.reward.RewardType;
 import com.feed_the_beast.ftbquests.quest.task.Task;
-import com.feed_the_beast.ftbquests.quest.task.TaskData;
 import com.feed_the_beast.ftbquests.quest.task.TaskType;
 import com.feed_the_beast.ftbquests.quest.theme.property.ThemeProperties;
+import com.feed_the_beast.ftbquests.texteditor.TextEditorFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.FontRenderer;
+import net.minecraft.client.gui.GuiConfirmOpenLink;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.RenderHelper;
+import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.input.Keyboard;
 
 import javax.annotation.Nullable;
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+
+import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.fill;
+import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.frame;
+import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.icon;
+import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.inRect;
+import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.text;
+import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.trim;
 
 /**
  * ModularUI 版任务书界面（立即模式重写版）。
@@ -83,6 +109,10 @@ public final class QuestTreeScreen
 	private static final int SIDE = 20;
 	private static final int ROW_H = 14;
 	private static final int BTN = 20;
+	/** 左侧章节标签高度（和原版 ButtonTab 的 20x18 一致） */
+	private static final int TAB_H = 18;
+	/** 任务书主题：所有按钮/面板/滚动条/文字颜色都走 FTB Quests 的 9-patch 图标 */
+	private static final Theme THEME = FTBQuestsTheme.INSTANCE;
 
 	private static final int ZOOM_DEFAULT = 16;
 	private static final int ZOOM_MIN = 4;
@@ -90,47 +120,46 @@ public final class QuestTreeScreen
 	private static final int ZOOM_STEP = 4;
 
 	private static final Color4I WHITE = Color4I.WHITE;
-	private static final Color4I DARK_GRAY = Color4I.rgb(0x555555);
-	private static final Color4I BLACK = Color4I.rgb(0x000000);
 
 	private static final int C_PANEL_TEXT = 0xFFFFFFFF;
-	private static final int C_DIM_TEXT = 0xFFAAAAAA;
-	private static final int C_DISABLED_TEXT = 0xFF777777;
 
 	/** 上次查看的章节 id，重新打开界面时恢复 */
 	private static int lastChapterId = 0;
 	@Nullable
 	private static QuestTreeScreen current = null;
 
-	private final int pw;
-	private final int ph;
+	/** 当前屏幕（GUI 缩放后的像素）尺寸，每帧与 ModularUI 的屏幕区域同步 */
+	int pw;
+	int ph;
 
 	@Nullable
 	private ModularPanel panel = null;
 	@Nullable
 	private Root root = null;
 
-	private int zoom = ZOOM_DEFAULT;
-	private double scrollX = 0D;
-	private double scrollY = 0D;
+	int zoom = ZOOM_DEFAULT;
+	double scrollX = 0D;
+	double scrollY = 0D;
 	private double chapterScroll = 0D;
 	private int chapterSlide = 0;
-	private boolean chapterPinned = true;
+	private boolean chapterPinned = false;
 	private boolean panning = false;
 	private int lastPanX = 0;
 	private int lastPanY = 0;
 
 	@Nullable
-	private Quest viewedQuest = null;
-	@Nullable
-	private Quest movingQuest = null;
+	Quest movingQuest = null;
+	/** 多选集合（Ctrl+左键 / 中键选中，原版编辑流程） */
+	final List<Movable> selected = new ArrayList<>();
+	/** 选中后进入移动模式，下一次左键把所有选中对象一起放下 */
+	private boolean movingObjects = false;
 	@Nullable
 	private Menu menu = null;
 	@Nullable
 	private TypePicker picker = null;
 
 	/** 每帧刷新的缓存 */
-	private final List<Quest> quests = new ArrayList<>();
+	final List<Quest> quests = new ArrayList<>();
 	private final List<Row> rows = new ArrayList<>();
 	private final List<ChapterTab> chapterTabs = new ArrayList<>();
 
@@ -160,7 +189,10 @@ public final class QuestTreeScreen
 	private ModularPanel buildPanel()
 	{
 		current = this;
-		panel = ModularPanel.defaultPanel(PANEL_NAME, pw, ph);
+		// 不写死尺寸：面板跟随屏幕区域铺满，窗口/缩放变化时 ModularUI 会自动重新布局
+		panel = ModularPanel.defaultPanel(PANEL_NAME);
+		panel.pos(0, 0);
+		panel.full();
 		panel.disableThemeBackground(true);
 		panel.disableHoverBackground();
 
@@ -173,15 +205,31 @@ public final class QuestTreeScreen
 		return panel;
 	}
 
+	/** 窗口尺寸 / GUI 缩放改变时同步绘制尺寸，否则界面会停留在旧分辨率上。 */
+	private void syncSize(ModularScreen screen)
+	{
+		int w = screen.getScreenArea().w();
+		int h = screen.getScreenArea().h();
+
+		if (w <= 0 || h <= 0 || (w == pw && h == ph))
+		{
+			return;
+		}
+
+		pw = w;
+		ph = h;
+		clampScroll();
+	}
+
 	// ------------------------------------------------------------------ 数据
 
 	@Nullable
-	private static QuestData data()
+	static QuestData data()
 	{
 		return ClientQuestFile.exists() ? ClientQuestFile.INSTANCE.self : null;
 	}
 
-	private static boolean canEdit()
+	static boolean canEdit()
 	{
 		return ClientQuestFile.exists() && ClientQuestFile.INSTANCE.canEdit();
 	}
@@ -193,7 +241,7 @@ public final class QuestTreeScreen
 	}
 
 	@Nullable
-	private Chapter selectedChapter()
+	Chapter selectedChapter()
 	{
 		Chapter chapter = chapterById(lastChapterId);
 
@@ -273,32 +321,32 @@ public final class QuestTreeScreen
 
 	// ------------------------------------------------------------------ 几何
 
-	private int canvasX()
+	int canvasX()
 	{
 		return SIDE;
 	}
 
-	private int canvasY()
+	int canvasY()
 	{
 		return 1;
 	}
 
-	private int canvasW()
+	int canvasW()
 	{
 		return Math.max(1, pw - SIDE * 2);
 	}
 
-	private int canvasH()
+	int canvasH()
 	{
 		return Math.max(1, ph - 2);
 	}
 
-	private double nodeSize()
+	double nodeSize()
 	{
 		return zoom * 3D / 2D;
 	}
 
-	private double nodeSpacing()
+	double nodeSpacing()
 	{
 		Chapter chapter = selectedChapter();
 		double spacing = chapter == null ? 1D : ThemeProperties.QUEST_SPACING.get(chapter);
@@ -306,7 +354,7 @@ public final class QuestTreeScreen
 	}
 
 	/** 任务在屏幕上的矩形。固定映射：只由任务自身坐标和滚动量决定。 */
-	private int[] questRect(Quest quest)
+	int[] questRect(Quest quest)
 	{
 		double bs = nodeSize();
 		double bp = nodeSpacing();
@@ -409,8 +457,10 @@ public final class QuestTreeScreen
 		}
 
 		lastChapterId = chapter.id;
-		viewedQuest = null;
+		detail.viewed = null;
 		chapterScroll = 0D;
+		selected.clear();
+		movingObjects = false;
 		refreshFrame();
 		centerChapter();
 	}
@@ -452,16 +502,48 @@ public final class QuestTreeScreen
 
 		for (Row row : rows)
 		{
-			w = Math.max(w, 30 + font.getStringWidth(row.title));
+			w = Math.max(w, 30 + row.depth * 6 + font.getStringWidth(rowTitle(row)));
 		}
 
-		return MathHelper.clamp(w, 100, 260);
+		// 面板不能盖住右侧按钮条，窄屏时按可用宽度收缩
+		int cap = Math.max(120, Math.min(260, pw - SIDE - BTN - 8));
+		return MathHelper.clamp(w, 100, cap);
+	}
+
+	/** 章节行的显示标题（带进度百分比，和原版 ButtonExpandedChapter 一致） */
+	private String rowTitle(Row row)
+	{
+		QuestData data = data();
+
+		if (data == null)
+		{
+			return row.title;
+		}
+
+		int progress = row.chapter.getRelativeProgress(data);
+		return progress > 0 && progress < 100 ? row.title + " " + TextFormatting.DARK_GREEN + progress + "%" : row.title;
+	}
+
+	/** 按可用宽度截断：先截断基础标题再拼百分比，避免把格式码截掉 */
+	private String rowText(Row row, int available)
+	{
+		String full = rowTitle(row);
+
+		if (full == row.title)
+		{
+			return trim(full, available);
+		}
+
+		String suffix = full.substring(row.title.length());
+		int suffixWidth = Minecraft.getMinecraft().fontRenderer.getStringWidth(suffix);
+		return trim(row.title, available - suffixWidth) + suffix;
 	}
 
 	// ------------------------------------------------------------------ 绘制入口
 
 	private void drawScreen(ModularGuiContext context)
 	{
+		syncSize(context.getScreen());
 		refreshFrame();
 
 		int mx = context.getAbsMouseX();
@@ -470,18 +552,22 @@ public final class QuestTreeScreen
 		updateChapterSlide(mx, my);
 
 		drawPanelBackground();
+		QuestTreeCanvas.draw(this, mx, my);
+		// 左右 20px 装饰条后画：盖住滚动到边缘外的任务节点（相当于原版的画布裁剪）
 		drawSideStrips(mx, my);
+		// 章节面板浮在画布之上（点击顺序也是面板优先）
 		drawChapterPanel(mx, my);
-		drawCanvas(mx, my);
 		drawOtherButtons(mx, my);
-		drawDetail(mx, my);
+		detail.draw(mx, my);
 		drawMenu(mx, my);
 		drawPicker(mx, my);
+		// 原版 GuiQuestTree.drawForeground：整屏 1px 主题边框
+		frame(0, 0, pw, ph, ThemeProperties.WIDGET_BORDER.get());
 		drawHoverTooltip(mx, my);
 
-		if (movingQuest != null)
+		if (movingQuest != null || (movingObjects && !selected.isEmpty()))
 		{
-			text(I18n.format("ftbquests.gui.move_quest_hint"), mx + 12, my + 12, C_PANEL_TEXT);
+			text(I18n.format("ftbquests.gui.move_tooltip"), mx + 12, my + 12, C_PANEL_TEXT);
 		}
 	}
 
@@ -492,12 +578,16 @@ public final class QuestTreeScreen
 
 	private void drawSideStrips(int mx, int my)
 	{
+		// 完全照搬原版 GuiQuestTree.drawBackground：左右各 20px，内侧 1px 边框 + 半透明底色
 		Color4I bg = ThemeProperties.WIDGET_BACKGROUND.get();
 		Color4I border = ThemeProperties.WIDGET_BORDER.get();
-		fill(0, 0, SIDE, ph, bg);
-		fill(pw - SIDE, 0, SIDE, ph, bg);
-		fill(SIDE - 1, 0, 1, ph, border);
-		fill(pw - SIDE, 0, 1, ph, border);
+
+		border.draw(SIDE - 1, 1, 1, ph - 2);
+		bg.draw(1, 1, SIDE - 2, ph - 2);
+
+		border.draw(pw - SIDE, 1, 1, ph - 2);
+		bg.draw(pw - SIDE + 1, 1, SIDE - 2, ph - 2);
+
 		drawChapterTabs(mx, my);
 	}
 
@@ -506,7 +596,7 @@ public final class QuestTreeScreen
 	{
 		chapterTabs.clear();
 
-		if (!ClientQuestFile.exists() || chapterSlide > 0)
+		if (!ClientQuestFile.exists())
 		{
 			return;
 		}
@@ -514,7 +604,7 @@ public final class QuestTreeScreen
 		Chapter selected = selectedChapter();
 		QuestData data = data();
 		UUID uuid = playerId();
-		int y = 2;
+		int y = 1;
 
 		for (Chapter chapter : ClientQuestFile.INSTANCE.chapters)
 		{
@@ -528,33 +618,37 @@ public final class QuestTreeScreen
 				continue;
 			}
 
-			if (y + BTN > ph - 2)
+			if (y + TAB_H > ph - 1)
 			{
 				break;
 			}
 
-			if (chapter == selected || (selected != null && selected.group == chapter))
+			boolean active = chapter == selected || (selected != null && selected.group == chapter);
+			boolean hover = mx >= 0 && mx < SIDE && my >= y && my < y + TAB_H;
+
+			// 原版 ButtonChapter：只会给当前章节（或当前章节的组）和悬停项画 WIDGET_BACKGROUND
+			if (active || hover)
 			{
-				ThemeProperties.WIDGET_BACKGROUND.get(selected).draw(1, y, SIDE - 2, BTN);
+				ThemeProperties.WIDGET_BACKGROUND.get(selected).draw(1, y, SIDE - 2, TAB_H);
 			}
 
-			icon(chapter.getIcon(), 2, y + 2, SIDE - 4, SIDE - 4);
+			icon(chapter.getIcon(), 2, y + 1, 16, 16);
 
 			if (chapter.quests.isEmpty() && !chapter.hasChildren())
 			{
-				icon(ThemeProperties.CLOSE_ICON.get(), SIDE - 9, y + 1, 6, 6);
+				icon(ThemeProperties.CLOSE_ICON.get(), SIDE - 9, y + 2, 8, 8);
 			}
 			else if (data != null && uuid != null && chapter.hasUnclaimedRewards(uuid, data, true))
 			{
-				icon(ThemeProperties.ALERT_ICON.get(), SIDE - 9, y + 1, 6, 6);
+				icon(ThemeProperties.ALERT_ICON.get(), SIDE - 7, y + 2, 6, 6);
 			}
 			else if (data != null && chapter.isComplete(data))
 			{
-				icon(ThemeProperties.CHECK_ICON.get(), SIDE - 10, y, 8, 8);
+				icon(ThemeProperties.CHECK_ICON.get(), SIDE - 9, y + 1, 8, 8);
 			}
 
-			chapterTabs.add(new ChapterTab(chapter, 1, y, SIDE - 2, BTN));
-			y += BTN;
+			chapterTabs.add(new ChapterTab(chapter, 0, y, SIDE, TAB_H));
+			y += TAB_H;
 		}
 	}
 
@@ -563,12 +657,12 @@ public final class QuestTreeScreen
 	private void updateChapterSlide(int mx, int my)
 	{
 		int width = chapterPanelWidth();
-		boolean overStrip = mx < SIDE && my >= 1 && my < ph - 1;
-		boolean overPanel = chapterSlide > 0 && mx >= chapterSlide - width && mx < chapterSlide && my >= 1 && my < ph - 1;
+		boolean overStrip = mx >= 0 && mx < SIDE && my >= 1 && my < ph - 1;
+		boolean overPanel = chapterSlide > 0 && mx >= SIDE && mx < SIDE + width && my >= 1 && my < ph - 1;
 
-		boolean expand = viewedQuest == null && (overStrip || overPanel || chapterPinned || menu != null || picker != null);
+		boolean open = detail.viewed == null && (overStrip || overPanel || chapterPinned || menu != null || picker != null);
 
-		chapterSlide = expand ? Math.min(width, chapterSlide + 16) : Math.max(0, chapterSlide - 16);
+		chapterSlide = open ? width : 0;
 	}
 
 	private void drawChapterPanel(int mx, int my)
@@ -580,7 +674,8 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		int x = chapterSlide - width;
+		// 原版 PanelChapterHover：弹出列表在 20px 标签条右侧，标签条保持可见可右键
+		int x = SIDE;
 		Chapter chapter = selectedChapter();
 		icon(chapter == null ? ThemeProperties.CHAPTER_PANEL_BACKGROUND.get() : ThemeProperties.CHAPTER_PANEL_BACKGROUND.get(chapter), x, 1, width, ph - 2);
 		frame(x, 1, width, ph - 2, ThemeProperties.WIDGET_BORDER.get());
@@ -608,6 +703,9 @@ public final class QuestTreeScreen
 
 			if (y + ROW_H < top || y > top + listH)
 			{
+				// 没画出来的行要清空命中矩形，避免滚出视野后还能被点到
+				row.y = -1000;
+				row.h = 0;
 				continue;
 			}
 
@@ -626,11 +724,13 @@ public final class QuestTreeScreen
 			}
 			else if (hover)
 			{
-				Theme.DEFAULT.drawButton(row.x, y, row.w, ROW_H, WidgetType.MOUSE_OVER);
+				THEME.drawButton(row.x, y, row.w, ROW_H, WidgetType.MOUSE_OVER);
 			}
 
 			icon(row.chapter.getIcon(), row.x + 2 + row.depth * 6, y + 1, 12, 12);
-			text(trim(row.title, row.w - 20 - row.depth * 6), row.x + 17 + row.depth * 6, y + 3, selected || hover ? C_PANEL_TEXT : C_DIM_TEXT);
+
+			Color4I textColor = selected || hover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get();
+			text(rowText(row, row.w - 20 - row.depth * 6), row.x + 17 + row.depth * 6, y + 3, textColor.rgba());
 		}
 
 		// 新建章节行
@@ -639,11 +739,11 @@ public final class QuestTreeScreen
 
 		if (addHover)
 		{
-			Theme.DEFAULT.drawButton(x + 3, addY, width - 6, ROW_H, WidgetType.MOUSE_OVER);
+			THEME.drawButton(x + 3, addY, width - 6, ROW_H, WidgetType.MOUSE_OVER);
 		}
 
 		icon(ThemeProperties.ADD_ICON.get(), x + 5, addY + 1, 12, 12);
-		text(I18n.format("ftbquests.chapter"), x + 20, addY + 3, addHover ? C_PANEL_TEXT : C_DIM_TEXT);
+		text(I18n.format("ftbquests.chapter"), x + 20, addY + 3, (addHover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get()).rgba());
 
 		rowAddX = x + 3;
 		rowAddY = addY;
@@ -656,487 +756,53 @@ public final class QuestTreeScreen
 
 	// ------------------------------------------------------------------ 任务画布
 
-	private void drawCanvas(int mx, int my)
+	/** 画布绘制（章节图片 / 依赖线 / 节点）全部在 {@link QuestTreeCanvas} 里 */
+
+	private void openImageMenu(ChapterImage image, int x, int y)
 	{
-		// 画布本身透明，露出主题背景（和原版 GuiQuestTree 一致）
-		drawDependencyLines();
-
-		for (Quest quest : quests)
+		List<MenuItem> items = new ArrayList<>();
+		items.add(new MenuItem(ThemeProperties.EDIT_ICON.get(), I18n.format("selectServer.edit"), () ->
 		{
-			int[] r = questRect(quest);
-
-			if (r[0] + r[2] < canvasX() - 64 || r[0] > canvasX() + canvasW() + 64 || r[1] + r[3] < canvasY() - 64 || r[1] > canvasY() + canvasH() + 64)
-			{
-				continue;
-			}
-
-			drawNode(quest, r, mx, my);
-		}
+			ConfigGroup group = ConfigGroup.newGroup(FTBQuests.MOD_ID);
+			image.getConfig(group.getGroup("chapter").getGroup("image"));
+			new GuiEditConfig(group, (g, sender) -> new MessageEditObject(image.chapter).sendToServer()).openGui();
+		}));
+		items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("gui.move"), () ->
+		{
+			selected.clear();
+			selected.add(image);
+			movingObjects = true;
+		}));
+		items.add(MenuItem.separator());
+		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () -> openImageDeleteMenu(image, x, y)));
+		openMenu(x, y, items);
 	}
 
-	private void drawNode(Quest quest, int[] r, int mx, int my)
+	private void openImageDeleteMenu(ChapterImage image, int x, int y)
 	{
-		Color4I outline = outlineColor(quest);
-		QuestShape shape = null;
-
-		if (!QuestShape.MAP.isEmpty())
+		List<MenuItem> items = new ArrayList<>();
+		items.add(MenuItem.label(I18n.format("delete_item", I18n.format("ftbquests.chapter.image"))));
+		items.add(MenuItem.separator());
+		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () ->
 		{
-			shape = QuestShape.get(quest.getShape());
-		}
-
-		if (shape == null)
-		{
-			fill(r[0], r[1], r[2], r[3], DARK_GRAY);
-			frame(r[0], r[1], r[2], r[3], outline);
-		}
-		else
-		{
-			icon(shape.shape.withColor(DARK_GRAY), r[0], r[1], r[2], r[3]);
-			icon(shape.background.withColor(WHITE.withAlpha(140)), r[0], r[1], r[2], r[3]);
-			icon(shape.outline.withColor(outline), r[0], r[1], r[2], r[3]);
-		}
-
-		QuestData data = data();
-
-		if (data != null && !quest.canStartTasks(data))
-		{
-			fill(r[0], r[1], r[2], r[3], BLACK.withAlpha(90));
-		}
-
-		int iconSize = Math.max(4, r[2] * 2 / 3);
-		icon(quest.getIcon(), r[0] + (r[2] - iconSize) / 2, r[1] + (r[3] - iconSize) / 2, iconSize, iconSize);
-
-		Icon badge = questBadge(quest);
-
-		if (badge != null && !badge.isEmpty())
-		{
-			int badgeSize = Math.max(5, r[2] / 8 * 3);
-			icon(badge, r[0] + r[2] - badgeSize, r[1], badgeSize, badgeSize);
-		}
-
-		boolean hover = mx >= r[0] && mx < r[0] + r[2] && my >= r[1] && my < r[1] + r[3];
-
-		if (hover)
-		{
-			frame(r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, WHITE.withAlpha(120));
-		}
+			image.chapter.images.remove(image);
+			new MessageEditObject(image.chapter).sendToServer();
+		}));
+		items.add(new MenuItem(ThemeProperties.CLOSE_ICON.get(), I18n.format("gui.cancel"), null));
+		openMenu(x, y, items);
 	}
 
 	@Nullable
-	private Icon questBadge(Quest quest)
-	{
-		QuestData data = data();
-		UUID uuid = playerId();
-
-		if (data != null && quest.isComplete(data))
-		{
-			if (uuid != null && quest.hasUnclaimedRewards(uuid, data, true))
-			{
-				return ThemeProperties.ALERT_ICON.get();
-			}
-
-			return ThemeProperties.CHECK_ICON.get();
-		}
-
-		if (ClientQuestFile.exists() && ClientQuestFile.INSTANCE.pinnedQuests.contains(quest.id))
-		{
-			return ThemeProperties.PIN_ICON_ON.get();
-		}
-
-		return null;
-	}
-
-	@Nullable
-	private static UUID playerId()
+	static UUID playerId()
 	{
 		Minecraft mc = Minecraft.getMinecraft();
 		return mc.player == null ? null : mc.player.getUniqueID();
 	}
 
-	private Color4I outlineColor(Quest quest)
-	{
-		QuestData data = data();
-		Chapter chapter = selectedChapter();
-		Chapter theme = chapter == null ? quest.chapter : chapter;
-
-		if (data == null)
-		{
-			return ThemeProperties.QUEST_NOT_STARTED_COLOR.get(theme);
-		}
-
-		if (!quest.canStartTasks(data))
-		{
-			return ThemeProperties.QUEST_LOCKED_COLOR.get(theme);
-		}
-
-		if (quest.isComplete(data))
-		{
-			return ThemeProperties.QUEST_COMPLETED_COLOR.get(theme);
-		}
-
-		TaskData taskData = firstTaskData(quest, data);
-		return taskData == null || taskData.getRelativeProgress() <= 0 ? ThemeProperties.QUEST_NOT_STARTED_COLOR.get(theme) : ThemeProperties.QUEST_STARTED_COLOR.get(theme);
-	}
-
-	@Nullable
-	private static TaskData firstTaskData(Quest quest, QuestData data)
-	{
-		if (quest.tasks.isEmpty())
-		{
-			return null;
-		}
-
-		return data.getTaskData(quest.tasks.get(0));
-	}
-
-	private void drawDependencyLines()
-	{
-		QuestData data = data();
-
-		for (Quest quest : quests)
-		{
-			if (quest.dependencies == null)
-			{
-				continue;
-			}
-
-			int[] to = questRect(quest);
-
-			for (QuestObject dependency : quest.dependencies)
-			{
-				if (!(dependency instanceof Quest) || !quests.contains(dependency))
-				{
-					continue;
-				}
-
-				int[] from = questRect((Quest) dependency);
-				boolean complete = data != null && ((Quest) dependency).isComplete(data);
-				Color4I color;
-
-				if (data == null)
-				{
-					color = ThemeProperties.DEPENDENCY_LINE_UNCOMPLETED_COLOR.get(quest.chapter);
-				}
-				else if (complete)
-				{
-					color = ThemeProperties.DEPENDENCY_LINE_COMPLETED_COLOR.get(quest.chapter);
-				}
-				else if (quest.canStartTasks(data))
-				{
-					color = ThemeProperties.DEPENDENCY_LINE_UNCOMPLETED_COLOR.get(quest.chapter);
-				}
-				else
-				{
-					color = ThemeProperties.DEPENDENCY_LINE_UNAVAILABLE_COLOR.get(quest.chapter);
-				}
-
-				line(from[0] + from[2] / 2, from[1] + from[3] / 2, to[0] + to[2] / 2, to[1] + to[3] / 2, color.withAlpha(200));
-			}
-		}
-	}
-
 	// ------------------------------------------------------------------ 任务详情
 
-	private static final int SLOT = 18;
-	private static final int SLOT_GAP = 2;
-	private static final int DETAIL_GRID_Y = 32;
-
-	private int detailX = 0;
-	private int detailY = 0;
-	private int detailW = 0;
-	private int detailH = 0;
-	private int detailW2 = 0;
-	private int detailCols = 1;
-	private int detailGridH = 0;
-	private int detailTextTop = 0;
-	private int detailTaskSlots = 0;
-	private int detailRewardSlots = 0;
-	private boolean detailEditing = false;
-	private final List<Reward> detailRewards = new ArrayList<>();
-	private final List<String> detailLines = new ArrayList<>();
-
-	/**
-	 * 计算详情面板规格：16px 标题栏 + 任务/奖励双列网格 + 分隔线 + 描述区，
-	 * 尺寸随标题宽度、任务/奖励数量和描述行数自适应，超出屏幕时截断。
-	 */
-	private boolean layoutDetail()
-	{
-		detailRewards.clear();
-		detailLines.clear();
-
-		Quest quest = viewedQuest;
-
-		if (quest == null || quest.invalid)
-		{
-			viewedQuest = null;
-			return false;
-		}
-
-		FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-		QuestData data = data();
-		boolean editing = canEdit();
-		detailEditing = editing;
-
-		for (Reward reward : quest.rewards)
-		{
-			if (editing || reward.getAutoClaimType() != RewardAutoClaim.INVISIBLE)
-			{
-				detailRewards.add(reward);
-			}
-		}
-
-		int ww = SLOT;
-
-		if (!editing && quest.tasks.isEmpty())
-		{
-			ww = Math.max(ww, font.getStringWidth(I18n.format("ftbquests.gui.no_tasks")) + 8);
-		}
-
-		if (!editing && detailRewards.isEmpty())
-		{
-			ww = Math.max(ww, font.getStringWidth(I18n.format("ftbquests.gui.no_rewards")) + 8);
-		}
-
-		ww = MathHelper.clamp(ww, 70, 140);
-
-		int w = Math.max(200, font.getStringWidth(quest.getTitle()) + 50);
-		w = Math.max(w, ww * 2 + 10);
-		w = Math.max(w, quest.minWidth);
-
-		if (ThemeProperties.FULL_SCREEN_QUEST.get(quest) == 1)
-		{
-			w = pw - 1;
-		}
-
-		if ((w & 1) == 0)
-		{
-			w++;
-		}
-
-		w = Math.min(w, pw - 4);
-
-		int w2 = w / 2;
-		int cols = Math.max(1, (w2 - 6) / (SLOT + SLOT_GAP));
-		int taskSlots = quest.tasks.size() + (editing ? 1 : 0);
-		int rewardSlots = detailRewards.size() + (editing ? 1 : 0);
-		int taskRows = Math.max(1, (taskSlots + cols - 1) / cols);
-		int rewardRows = Math.max(1, (rewardSlots + cols - 1) / cols);
-		int gridH = Math.max(taskRows, rewardRows) * (SLOT + SLOT_GAP);
-
-		String subtitle = quest.getSubtitle();
-
-		if (subtitle != null && !subtitle.isEmpty())
-		{
-			detailLines.addAll(font.listFormattedStringToWidth(TextFormatting.ITALIC.toString() + TextFormatting.GRAY + subtitle, w - 14));
-		}
-
-		boolean showText = !quest.hideTextUntilComplete || (data != null && quest.isComplete(data));
-
-		if (showText && !quest.description.isEmpty())
-		{
-			if (!detailLines.isEmpty())
-			{
-				detailLines.add("");
-			}
-
-			for (String line : quest.description)
-			{
-				List<String> wrapped = line == null || line.isEmpty() ? Collections.emptyList() : font.listFormattedStringToWidth(line, w - 14);
-
-				if (wrapped.isEmpty())
-				{
-					detailLines.add("");
-				}
-				else
-				{
-					detailLines.addAll(wrapped);
-				}
-			}
-		}
-
-		int textTop = 44 + gridH;
-		int h = Math.max(textTop, Math.min(textTop + detailLines.size() * 9 + 8, ph - 10));
-
-		detailW = w;
-		detailH = h;
-		detailX = (pw - w) / 2;
-		detailY = (ph - h) / 2;
-		detailW2 = w2;
-		detailCols = cols;
-		detailGridH = gridH;
-		detailTextTop = textTop;
-		detailTaskSlots = taskSlots;
-		detailRewardSlots = rewardSlots;
-		return true;
-	}
-
-	/** 详情面板格子矩形。reward = false 是任务列，true 是奖励列；整列在各自半区内居中对齐。 */
-	private int[] slotRect(boolean reward, int index, int total)
-	{
-		int cols = detailCols;
-		int usedCols = Math.min(cols, Math.max(1, total));
-		int gridW = usedCols * (SLOT + SLOT_GAP) - SLOT_GAP;
-		int halfW = detailW2 - 3;
-		int offX = Math.max(0, (halfW - gridW) / 2);
-		int rows = Math.max(1, (total + cols - 1) / cols);
-		int maxRows = Math.max(1, (Math.max(detailTaskSlots, detailRewardSlots) + cols - 1) / cols);
-		int offY = Math.max(0, (maxRows - rows) * (SLOT + SLOT_GAP) / 2);
-		int x = detailX + (reward ? detailW2 + 2 : 2) + offX + (index % cols) * (SLOT + SLOT_GAP);
-		int y = detailY + DETAIL_GRID_Y + offY + (index / cols) * (SLOT + SLOT_GAP);
-		return new int[] {x, y, SLOT, SLOT};
-	}
-
-	private void drawDetail(int mx, int my)
-	{
-		if (!layoutDetail())
-		{
-			return;
-		}
-
-		Quest quest = viewedQuest;
-		int x = detailX;
-		int y = detailY;
-		int w = detailW;
-		int h = detailH;
-		Color4I border = ThemeProperties.QUEST_VIEW_BORDER.get(quest.chapter);
-		QuestData data = data();
-		ClientQuestData self = ClientQuestFile.exists() ? ClientQuestFile.INSTANCE.self : null;
-		List<String> tooltip = new ArrayList<>();
-
-		fill(0, 0, pw, ph, BLACK.withAlpha(140));
-		icon(ThemeProperties.QUEST_VIEW_BACKGROUND.get(quest), x, y, w, h);
-
-		Theme.DEFAULT.drawString(trim(quest.getTitle(), w - 44), x + w / 2, y + 4, ThemeProperties.QUEST_VIEW_TITLE.get(quest), Theme.CENTERED);
-		icon(quest.getIcon(), x + 2, y + 2, 12, 12);
-		border.draw(x + 1, y + 15, w - 2, 1);
-
-		boolean pinned = ClientQuestFile.exists() && ClientQuestFile.INSTANCE.pinnedQuests.contains(quest.id);
-		detailButton(x + w - 14, y + 2, 12, ThemeProperties.CLOSE_ICON.get(), mx, my);
-		detailButton(x + w - 26, y + 2, 12, pinned ? ThemeProperties.PIN_ICON_ON.get() : ThemeProperties.PIN_ICON_OFF.get(), mx, my);
-		detailButton(x + 1, y + 17, 13, ThemeProperties.LEFT_ARROW.get().withColor(border), mx, my);
-		detailButton(x + w - 14, y + 17, 13, ThemeProperties.RIGHT_ARROW.get().withColor(border), mx, my);
-
-		Theme.DEFAULT.drawString(I18n.format("ftbquests.tasks"), x + detailW2 / 2, y + 20, ThemeProperties.TASKS_TEXT_COLOR.get(quest), Theme.CENTERED);
-		Theme.DEFAULT.drawString(I18n.format("ftbquests.rewards"), x + detailW2 + detailW2 / 2, y + 20, ThemeProperties.REWARDS_TEXT_COLOR.get(quest), Theme.CENTERED);
-
-		fill(x + detailW2, y + 16, 1, 22 + detailGridH, border);
-		fill(x + 1, y + 38 + detailGridH, w - 2, 1, border);
-
-		if (quest.tasks.isEmpty() && !detailEditing)
-		{
-			Theme.DEFAULT.drawString(I18n.format("ftbquests.gui.no_tasks"), x + detailW2 / 2, y + DETAIL_GRID_Y + 5, ThemeProperties.DISABLED_TEXT_COLOR.get(quest), Theme.CENTERED);
-		}
-
-		for (int i = 0; i < detailTaskSlots; i++)
-		{
-			int[] r = slotRect(false, i, detailTaskSlots);
-			boolean hover = inRect(mx, my, r[0], r[1], r[2], r[3]);
-			Theme.DEFAULT.drawContainerSlot(r[0], r[1], SLOT, SLOT);
-
-			if (i >= quest.tasks.size())
-			{
-				icon(ThemeProperties.ADD_ICON.get(), r[0] + 3, r[1] + 3, SLOT - 6, SLOT - 6);
-			}
-			else
-			{
-				Task task = quest.tasks.get(i);
-				TaskData taskData = data == null || task.invalid ? null : data.getTaskData(task);
-				task.drawGUI(taskData, r[0] + 1, r[1] + 1, SLOT - 2, SLOT - 2);
-
-				if (taskData != null && taskData.isComplete())
-				{
-					icon(ThemeProperties.CHECK_ICON.get(), r[0] + SLOT - 9, r[1] + 1, 8, 8);
-				}
-				else if (taskData != null && taskData.getRelativeProgress() > 0)
-				{
-					int p = MathHelper.clamp(taskData.getRelativeProgress(), 0, 100);
-					fill(r[0] + 1, r[1] + SLOT - 3, (SLOT - 2) * p / 100, 2, outlineColor(quest));
-				}
-
-				if (hover)
-				{
-					tooltip.add(task.getTitle());
-					tooltip.add(taskData == null ? "0%" : MathHelper.clamp(taskData.getRelativeProgress(), 0, 100) + "%");
-				}
-			}
-
-			if (hover)
-			{
-				frame(r[0], r[1], SLOT, SLOT, WHITE.withAlpha(140));
-			}
-		}
-
-		if (detailRewards.isEmpty() && !detailEditing)
-		{
-			Theme.DEFAULT.drawString(I18n.format("ftbquests.gui.no_rewards"), x + detailW2 + detailW2 / 2, y + DETAIL_GRID_Y + 5, ThemeProperties.DISABLED_TEXT_COLOR.get(quest), Theme.CENTERED);
-		}
-
-		for (int i = 0; i < detailRewardSlots; i++)
-		{
-			int[] r = slotRect(true, i, detailRewardSlots);
-			boolean hover = inRect(mx, my, r[0], r[1], r[2], r[3]);
-			Theme.DEFAULT.drawContainerSlot(r[0], r[1], SLOT, SLOT);
-
-			if (i >= detailRewards.size())
-			{
-				icon(ThemeProperties.ADD_ICON.get(), r[0] + 3, r[1] + 3, SLOT - 6, SLOT - 6);
-			}
-			else
-			{
-				Reward reward = detailRewards.get(i);
-				icon(reward.getIcon(), r[0] + 1, r[1] + 1, SLOT - 2, SLOT - 2);
-
-				if (self != null)
-				{
-					if (self.isRewardClaimedSelf(reward))
-					{
-						icon(ThemeProperties.CHECK_ICON.get(), r[0] + SLOT - 9, r[1] + 1, 8, 8);
-					}
-					else if (data != null && quest.isComplete(data))
-					{
-						icon(ThemeProperties.ALERT_ICON.get(), r[0] + SLOT - 9, r[1] + 1, 8, 8);
-					}
-				}
-
-				if (hover)
-				{
-					tooltip.add(reward.getTitle());
-				}
-			}
-
-			if (hover)
-			{
-				frame(r[0], r[1], SLOT, SLOT, WHITE.withAlpha(140));
-			}
-		}
-
-		for (int i = 0; i < detailLines.size(); i++)
-		{
-			int ly = y + detailTextTop + i * 9;
-
-			if (ly + 9 > y + h - 2)
-			{
-				break;
-			}
-
-			text(detailLines.get(i), x + 4, ly, C_PANEL_TEXT);
-		}
-
-		if (!tooltip.isEmpty())
-		{
-			drawTooltip(tooltip, mx, my);
-		}
-	}
-
-	private void detailButton(int x, int y, int size, Icon icon, int mx, int my)
-	{
-		if (inRect(mx, my, x, y, size, size))
-		{
-			fill(x, y, size, size, WHITE.withAlpha(60));
-		}
-
-		icon(icon, x + 1, y + 1, size - 2, size - 2);
-	}
+	/** 详情面板：状态与绘制都在 QuestTreeDetail 里，屏幕只负责开关和转发事件 */
+	final QuestTreeDetail detail = new QuestTreeDetail(this);
 
 	// ------------------------------------------------------------------ 右上角按钮
 
@@ -1147,7 +813,8 @@ public final class QuestTreeScreen
 	{
 		buttons.clear();
 
-		int x = pw - BTN - 1;
+		// 和左侧 20px 标签条对称：整条 20px 铺满，右边缘由整屏 1px 边框压住
+		int x = pw - BTN;
 
 		if (!ClientQuestFile.exists())
 		{
@@ -1194,7 +861,7 @@ public final class QuestTreeScreen
 		{
 			boolean hover = inRect(mx, my, button.x, button.y, BTN, BTN);
 			// 用 ftblib 主题的按钮贴图（9-patch），和原版按钮完全一致
-			Theme.DEFAULT.drawButton(button.x, button.y, BTN, BTN, hover ? WidgetType.MOUSE_OVER : WidgetType.NORMAL);
+			THEME.drawButton(button.x, button.y, BTN, BTN, hover ? WidgetType.MOUSE_OVER : WidgetType.NORMAL);
 			icon(button.icon, button.x + 2, button.y + 2, BTN - 4, BTN - 4);
 		}
 	}
@@ -1236,16 +903,28 @@ public final class QuestTreeScreen
 		int h = menu.height();
 		int x = MathHelper.clamp(menu.x, 2, Math.max(2, pw - w - 2));
 		int y = MathHelper.clamp(menu.y, 2, Math.max(2, ph - h - 2));
+		boolean hasIcons = false;
 
-		Theme.DEFAULT.drawContextMenuBackground(x, y, w, h);
+		for (MenuItem item : menu.items)
+		{
+			if (!item.separator && item.icon != null && !item.icon.isEmpty())
+			{
+				hasIcons = true;
+				break;
+			}
+		}
 
-		int ry = y + 1;
+		// 原版 ContextMenu：context_menu 9-patch 底 + 逐项 12px，无悬停色块，只换文字颜色
+		THEME.drawContextMenuBackground(x, y, w, h);
+
+		int ry = y + 3;
+		MenuItem hoveredItem = null;
 
 		for (MenuItem item : menu.items)
 		{
 			if (item.separator)
 			{
-				fill(x + 2, ry + 2, w - 4, 1, ThemeProperties.WIDGET_BORDER.get());
+				fill(x + 2, ry + 2, w - 10, 1, WHITE.withAlpha(130));
 				ry += 5;
 				item.x = x;
 				item.y = ry;
@@ -1260,14 +939,26 @@ public final class QuestTreeScreen
 			item.w = w - 2;
 			item.h = 12;
 
-			if (hover)
+			if (hasIcons)
 			{
-				fill(x + 1, ry, w - 2, 12, WHITE.withAlpha(40));
+				icon(item.icon, x + 4, ry + 2, 8, 8);
 			}
 
-			icon(item.icon, x + 3, ry + 2, 8, 8);
-			text(item.label, x + 14, ry + 2, hover && item.enabled ? 0xFFFFFFA0 : item.enabled ? C_PANEL_TEXT : C_DISABLED_TEXT);
+			Color4I color = item.enabled ? (hover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get()) : ThemeProperties.DISABLED_TEXT_COLOR.get();
+			THEME.drawString(item.label, x + (hasIcons ? 14 : 4), ry + 2, color, Theme.SHADOW);
+
+			if (hover && item.info != null)
+			{
+				hoveredItem = item;
+			}
+
 			ry += 12;
+		}
+
+		// 配置项悬停时显示当前值（对应原版 ContextMenuItem.addMouseOverText）
+		if (hoveredItem != null)
+		{
+			drawTooltip(Collections.singletonList(hoveredItem.info), mx, my);
 		}
 	}
 
@@ -1279,8 +970,9 @@ public final class QuestTreeScreen
 		}
 
 		List<?> types = pickerEntries(picker.reward);
-		int rowsVisible = 10;
-		int w = 220;
+		// 窄屏时收缩，避免溢出屏幕
+		int rowsVisible = MathHelper.clamp((ph - 60) / 12, 3, 10);
+		int w = Math.min(220, Math.max(120, pw - 16));
 		int listH = rowsVisible * 12;
 		int h = 16 + listH + 6 + 16 + 6;
 		int x = (pw - w) / 2;
@@ -1293,8 +985,10 @@ public final class QuestTreeScreen
 		picker.listTop = y + 16;
 		picker.listH = listH;
 
-		Theme.DEFAULT.drawGui(x, y, w, h, WidgetType.NORMAL);
-		text(picker.reward ? I18n.format("ftbquests.reward") : I18n.format("ftbquests.task"), x + 6, y + 4, C_PANEL_TEXT);
+		// 和原版右键菜单同一套 context_menu 9-patch 底
+		THEME.drawContextMenuBackground(x, y, w, h);
+		fill(x + 3, y + 15, w - 6, 1, WHITE.withAlpha(130));
+		THEME.drawString(picker.reward ? I18n.format("ftbquests.reward") : I18n.format("ftbquests.task"), x + 4, y + 4, ThemeProperties.TEXT_COLOR.get(), Theme.SHADOW);
 		icon(ThemeProperties.CLOSE_ICON.get(), x + w - 14, y + 4, 10, 10);
 
 		picker.scroll = MathHelper.clamp(picker.scroll, 0D, Math.max(0D, types.size() * 12D - listH));
@@ -1314,15 +1008,19 @@ public final class QuestTreeScreen
 
 			if (hover)
 			{
-				fill(x + 1, ry, w - 2, 12, WHITE.withAlpha(40));
+				THEME.drawButton(x + 1, ry, w - 2, 12, WidgetType.MOUSE_OVER);
 			}
 
-			icon(entryIcon(type), x + 3, ry + 2, 8, 8);
-			text(entryName(type), x + 14, ry + 2, C_PANEL_TEXT);
+			icon(entryIcon(type), x + 4, ry + 2, 8, 8);
+			THEME.drawString(entryName(type), x + 14, ry + 2, hover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get(), Theme.SHADOW);
 		}
 
-		text(I18n.format("gui.cancel"), x + w - 54, y + h - 14, C_DIM_TEXT);
-		Theme.DEFAULT.drawButton(x + w - 58, y + h - 16, 54, 13, WidgetType.NORMAL);
+		int cancelX = x + w - 58;
+		int cancelY = y + h - 17;
+		boolean cancelHover = inRect(mx, my, cancelX, cancelY, 54, 13);
+
+		THEME.drawButton(cancelX, cancelY, 54, 13, cancelHover ? WidgetType.MOUSE_OVER : WidgetType.NORMAL);
+		THEME.drawString(I18n.format("gui.cancel"), cancelX + 27, cancelY + 3, cancelHover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get(), Theme.CENTERED | Theme.SHADOW);
 	}
 
 	private static List<?> pickerEntries(boolean reward)
@@ -1350,7 +1048,13 @@ public final class QuestTreeScreen
 
 	private void drawHoverTooltip(int mx, int my)
 	{
-		if (menu != null || picker != null || viewedQuest != null)
+		if (menu != null || picker != null || detail.viewed != null)
+		{
+			return;
+		}
+
+		// 章节面板浮在画布上时，被盖住的任务不应该再显示悬停提示
+		if (chapterSlide > 0 && mx >= SIDE && mx < SIDE + chapterPanelWidth() && my >= 1 && my < ph - 1)
 		{
 			return;
 		}
@@ -1384,6 +1088,23 @@ public final class QuestTreeScreen
 			break;
 		}
 
+		// 章节图片的悬停文字（原版 ButtonChapterImage.addMouseOverText）
+		if (lines.isEmpty())
+		{
+			ChapterImage image = QuestTreeCanvas.imageAt(this, mx, my);
+
+			if (image != null)
+			{
+				for (String line : image.hover)
+				{
+					if (!line.isEmpty())
+					{
+						lines.add(I18n.format(line));
+					}
+				}
+			}
+		}
+
 		if (lines.isEmpty())
 		{
 			return;
@@ -1392,7 +1113,7 @@ public final class QuestTreeScreen
 		drawTooltip(lines, mx, my);
 	}
 
-	private void drawTooltip(List<String> lines, int mx, int my)
+	void drawTooltip(List<String> lines, int mx, int my)
 	{
 		FontRenderer font = Minecraft.getMinecraft().fontRenderer;
 		int w = 0;
@@ -1402,22 +1123,130 @@ public final class QuestTreeScreen
 			w = Math.max(w, font.getStringWidth(line));
 		}
 
-		int x = mx + 8;
-		int y = my + 8;
 		w += 6;
 		int h = lines.size() * 10 + 4;
-		x = Math.min(x, pw - w - 2);
-		y = Math.min(y, ph - h - 2);
+		// 双向夹紧：右下角贴边时向左/上偏移，左上角也不会出现负坐标
+		int x = MathHelper.clamp(mx + 8, 2, Math.max(2, pw - w - 2));
+		int y = MathHelper.clamp(my + 8, 2, Math.max(2, ph - h - 2));
 
-		Theme.DEFAULT.drawContextMenuBackground(x, y, w, h);
+		THEME.drawContextMenuBackground(x, y, w, h);
 
 		for (int i = 0; i < lines.size(); i++)
 		{
-			text(lines.get(i), x + 3, y + 2 + i * 10, i == 0 ? C_PANEL_TEXT : C_DIM_TEXT);
+			THEME.drawString(lines.get(i), x + 3, y + 2 + i * 10, i == 0 ? ThemeProperties.TEXT_COLOR.get() : Color4I.GRAY, Theme.SHADOW);
 		}
 	}
 
 	// ------------------------------------------------------------------ 输入
+
+	/** 原版快捷键：Tab 切换章节、1~9 直选章节、空格重新居中。 */
+	private boolean keyPressed(int key, char keyChar)
+	{
+		if (!ClientQuestFile.exists())
+		{
+			return false;
+		}
+
+		// 原版 Ctrl 编辑：全选 / 取消选择 / 按步长移动选中对象
+		if (isCtrlDown() && canEdit())
+		{
+			double step = isShiftDown() ? 0.1D : 0.5D;
+			Chapter chapter = selectedChapter();
+
+			switch (key)
+			{
+				case Keyboard.KEY_A:
+					if (chapter != null)
+					{
+						selected.clear();
+						selected.addAll(chapter.quests);
+					}
+
+					return true;
+				case Keyboard.KEY_D:
+					selected.clear();
+					movingObjects = false;
+					return true;
+				case Keyboard.KEY_DOWN:
+					moveSelected(0D, step);
+					return true;
+				case Keyboard.KEY_UP:
+					moveSelected(0D, -step);
+					return true;
+				case Keyboard.KEY_LEFT:
+					moveSelected(-step, 0D);
+					return true;
+				case Keyboard.KEY_RIGHT:
+					moveSelected(step, 0D);
+					return true;
+			}
+		}
+
+		if (key == Keyboard.KEY_TAB)
+		{
+			cycleChapter(isShiftDown() ? -1 : 1);
+			return true;
+		}
+
+		if (key == Keyboard.KEY_SPACE)
+		{
+			centerChapter();
+			return true;
+		}
+
+		if (keyChar >= '1' && keyChar <= '9')
+		{
+			int i = keyChar - '1';
+
+			if (i < ClientQuestFile.INSTANCE.chapters.size())
+			{
+				Chapter chapter = ClientQuestFile.INSTANCE.chapters.get(i);
+
+				if (canEdit() || chapter.isVisible(data()))
+				{
+					selectChapter(chapter);
+				}
+			}
+
+			return true;
+		}
+
+		return false;
+	}
+
+	private void moveSelected(double dx, double dy)
+	{
+		Chapter chapter = selectedChapter();
+
+		if (chapter == null)
+		{
+			return;
+		}
+
+		for (Movable movable : new ArrayList<>(selected))
+		{
+			movable.move(chapter, movable.getX() + dx, movable.getY() + dy);
+		}
+	}
+
+	private void cycleChapter(int dir)
+	{
+		List<Chapter> visible = canEdit() ? ClientQuestFile.INSTANCE.chapters : ClientQuestFile.INSTANCE.getVisibleChapters(ClientQuestFile.INSTANCE.self, true);
+
+		if (visible.isEmpty())
+		{
+			return;
+		}
+
+		int n = visible.size();
+		int i = visible.indexOf(selectedChapter());
+		selectChapter(visible.get(((i < 0 ? 0 : i) + dir % n + n) % n));
+	}
+
+	private static boolean isShiftDown()
+	{
+		return Keyboard.isKeyDown(Keyboard.KEY_LSHIFT) || Keyboard.isKeyDown(Keyboard.KEY_RSHIFT);
+	}
 
 	private void click(int button, int mx, int my)
 	{
@@ -1435,9 +1264,9 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		if (viewedQuest != null)
+		if (detail.viewed != null)
 		{
-			clickDetail(button, mx, my);
+			detail.click(button, mx, my);
 			return;
 		}
 
@@ -1484,11 +1313,12 @@ public final class QuestTreeScreen
 		if (chapterSlide > 0)
 		{
 			int width = chapterPanelWidth();
-			int panelX = chapterSlide - width;
+			int panelX = SIDE;
 
 			if (mx >= panelX && mx < panelX + width)
 			{
-				if (button == 0 && inRect(mx, my, rightOf(panelX, width) - 12, 3, 10, 10))
+				// 命中区和绘制位置保持一致（标题行内 top+3）
+				if (button == 0 && inRect(mx, my, rightOf(panelX, width) - 12, 6, 10, 10))
 				{
 					chapterPinned = !chapterPinned;
 					return;
@@ -1524,18 +1354,121 @@ public final class QuestTreeScreen
 		// 画布
 		Quest clicked = questAt(mx, my);
 
+		// 多选移动：左键放下整组对象
+		if (movingObjects && button == 0 && !selected.isEmpty())
+		{
+			Chapter chapter = selectedChapter();
+
+			if (chapter != null)
+			{
+				double[] pos = canvasToQuest(mx, my);
+				double minX = Double.POSITIVE_INFINITY;
+				double minY = Double.POSITIVE_INFINITY;
+
+				for (Movable movable : selected)
+				{
+					minX = Math.min(minX, movable.getX());
+					minY = Math.min(minY, movable.getY());
+				}
+
+				for (Movable movable : selected)
+				{
+					movable.move(chapter, pos[0] + movable.getX() - minX, pos[1] + movable.getY() - minY);
+				}
+			}
+
+			movingObjects = false;
+			selected.clear();
+			return;
+		}
+
 		if (clicked != null)
 		{
 			if (button == 0)
 			{
-				viewedQuest = clicked;
+				if (isCtrlDown() && canEdit())
+				{
+					toggleSelected(clicked);
+					return;
+				}
+
+				// 原版：先尝试任务自定义点击，失败才打开详情
+				if (clicked.customClick.isEmpty() || !handleClick(clicked.customClick))
+				{
+					detail.viewed = clicked;
+				}
+
 				return;
 			}
 
-			if (button == 1 && canEdit())
+			if (button == 2 && canEdit())
 			{
-				openQuestMenu(clicked, mx, my);
+				if (!selected.contains(clicked))
+				{
+					toggleSelected(clicked);
+				}
+
+				movingObjects = true;
 				return;
+			}
+
+			if (button == 1)
+			{
+				if (!canEdit())
+				{
+					// 非编辑模式：原版右键就是打开任务详情
+					detail.viewed = clicked;
+				}
+				else if (selected.isEmpty())
+				{
+					openQuestMenu(clicked, mx, my);
+				}
+				else
+				{
+					openSelectionMenu(clicked, mx, my);
+				}
+
+				return;
+			}
+		}
+
+		// 章节图片（任务节点在上层，所以放在节点判定之后）
+		if (clicked == null && inCanvas(mx, my))
+		{
+			ChapterImage image = QuestTreeCanvas.imageAt(this, mx, my);
+
+			if (image != null)
+			{
+				if (button == 2 && canEdit())
+				{
+					if (!selected.contains(image))
+					{
+						toggleSelected(image);
+					}
+
+					movingObjects = true;
+					return;
+				}
+
+				if (button == 0)
+				{
+					if (isCtrlDown() && canEdit())
+					{
+						toggleSelected(image);
+						return;
+					}
+
+					if (!image.click.isEmpty() && handleClick(image.click))
+					{
+						return;
+					}
+				}
+
+				if (button == 1 && canEdit())
+				{
+					openImageMenu(image, mx, my);
+					return;
+				}
 			}
 		}
 
@@ -1567,12 +1500,23 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		if (menu != null || viewedQuest != null)
+		if (menu != null)
 		{
 			return;
 		}
 
-		if (chapterSlide > 0 && mx < chapterSlide && my >= 1 && my < ph - 1)
+		if (detail.viewed != null)
+		{
+			// 详情面板是模态的：滚轮只用来滚动描述文字
+			if (detail.contains(mx, my))
+			{
+				detail.scroll -= amount * 2;
+			}
+
+			return;
+		}
+
+		if (chapterSlide > 0 && mx >= SIDE && mx < SIDE + chapterPanelWidth() && my >= 1 && my < ph - 1)
 		{
 			chapterScroll -= amount * 15D;
 			return;
@@ -1628,11 +1572,6 @@ public final class QuestTreeScreen
 		return mx >= canvasX() && mx < canvasX() + canvasW() && my >= canvasY() && my < canvasY() + canvasH();
 	}
 
-	private static boolean inRect(int mx, int my, int x, int y, int w, int h)
-	{
-		return w > 0 && h > 0 && mx >= x && mx < x + w && my >= y && my < y + h;
-	}
-
 	private void clickMenu(int button, int mx, int my)
 	{
 		Menu currentMenu = menu;
@@ -1676,7 +1615,7 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		if (inRect(mx, my, p.x + p.w - 14, p.y + 4, 10, 10) || inRect(mx, my, p.x + p.w - 58, p.y + p.h - 16, 54, 13))
+		if (inRect(mx, my, p.x + p.w - 14, p.y + 4, 10, 10) || inRect(mx, my, p.x + p.w - 58, p.y + p.h - 17, 54, 13))
 		{
 			picker = null;
 			return;
@@ -1708,118 +1647,8 @@ public final class QuestTreeScreen
 		}
 	}
 
-	private void clickDetail(int button, int mx, int my)
-	{
-		if (!layoutDetail())
-		{
-			return;
-		}
-
-		Quest quest = viewedQuest;
-		int x = detailX;
-		int y = detailY;
-
-		if (!inRect(mx, my, x, y, detailW, detailH))
-		{
-			viewedQuest = null;
-			return;
-		}
-
-		if (inRect(mx, my, x + detailW - 14, y + 2, 12, 12))
-		{
-			Interactable.playButtonClickSound();
-			viewedQuest = null;
-			return;
-		}
-
-		if (inRect(mx, my, x + detailW - 26, y + 2, 12, 12))
-		{
-			Interactable.playButtonClickSound();
-			new MessageTogglePinned(quest.id).sendToServer();
-			return;
-		}
-
-		if (inRect(mx, my, x + 1, y + 17, 13, 13))
-		{
-			Interactable.playButtonClickSound();
-			openDependencyList(quest, true);
-			return;
-		}
-
-		if (inRect(mx, my, x + detailW - 14, y + 17, 13, 13))
-		{
-			Interactable.playButtonClickSound();
-			openDependencyList(quest, false);
-			return;
-		}
-
-		QuestData data = data();
-
-		for (int i = 0; i < detailTaskSlots; i++)
-		{
-			int[] r = slotRect(false, i, detailTaskSlots);
-
-			if (!inRect(mx, my, r[0], r[1], r[2], r[3]))
-			{
-				continue;
-			}
-
-			if (i >= quest.tasks.size())
-			{
-				openTypePicker(quest, null, false);
-				return;
-			}
-
-			Task task = quest.tasks.get(i);
-
-			if (button == 0)
-			{
-				Interactable.playButtonClickSound();
-				task.onButtonClicked(data != null && !task.invalid && task.quest.canStartTasks(data) && !task.isComplete(data));
-			}
-			else if (button == 1 && canEdit())
-			{
-				openTaskMenu(task, mx, my);
-			}
-
-			return;
-		}
-
-		ClientQuestData self = ClientQuestFile.exists() ? ClientQuestFile.INSTANCE.self : null;
-
-		for (int i = 0; i < detailRewardSlots; i++)
-		{
-			int[] r = slotRect(true, i, detailRewardSlots);
-
-			if (!inRect(mx, my, r[0], r[1], r[2], r[3]))
-			{
-				continue;
-			}
-
-			if (i >= detailRewards.size())
-			{
-				openTypePicker(quest, null, true);
-				return;
-			}
-
-			Reward reward = detailRewards.get(i);
-
-			if (button == 0)
-			{
-				Interactable.playButtonClickSound();
-				reward.onButtonClicked(self != null && data != null && quest.isComplete(data) && !self.isRewardClaimedSelf(reward));
-			}
-			else if (button == 1 && canEdit())
-			{
-				openRewardMenu(reward, mx, my);
-			}
-
-			return;
-		}
-	}
-
 	/** 依赖/被依赖列表，点条目直接跳到对应任务。 */
-	private void openDependencyList(Quest quest, boolean dependencies)
+	void openDependencyList(Quest quest, boolean dependencies)
 	{
 		List<MenuItem> items = new ArrayList<>();
 
@@ -1855,7 +1684,7 @@ public final class QuestTreeScreen
 			items.add(MenuItem.label(I18n.format("ftbquests.gui.no_dependencies")));
 		}
 
-		openMenu(detailX + detailW / 2, detailY + 50, items);
+		openMenu(detail.x + detail.w / 2, detail.y + 50, items);
 	}
 
 	private void addQuestLink(List<MenuItem> items, QuestObject object)
@@ -1873,9 +1702,345 @@ public final class QuestTreeScreen
 				lastChapterId = target.chapter.id;
 			}
 
-			viewedQuest = target;
+			detail.viewed = target;
 			centerOn(target);
 		}));
+	}
+
+	// ------------------------------------------------------------------ 多选编辑
+
+	/** 原版 Widget.handleClick(String)：按第一个冒号拆成 scheme:path。 */
+	private boolean handleClick(String click)
+	{
+		int index = click.indexOf(':');
+
+		if (index == -1)
+		{
+			return handleClick("", click);
+		}
+
+		return handleClick(click.substring(0, index), click.substring(index + 1));
+	}
+
+	/** 原版 GuiBase.handleClick + GuiQuestTree.handleClick 的链接处理（#任务ID / http / command / guide 等）。 */
+	boolean handleClick(String scheme, String path)
+	{
+		switch (scheme)
+		{
+			case "":
+			case "#":
+				if (!ClientQuestFile.exists())
+				{
+					return false;
+				}
+
+				if (path.startsWith("#"))
+				{
+					path = path.substring(1);
+				}
+
+				QuestObjectBase object = ClientQuestFile.INSTANCE.get(ClientQuestFile.INSTANCE.getID(path));
+
+				if (object == null)
+				{
+					return false;
+				}
+
+				openObject(object);
+				return true;
+			case "http":
+			case "https":
+			{
+				try
+				{
+					final URI uri = new URI(scheme + ':' + path);
+
+					if (Minecraft.getMinecraft().gameSettings.chatLinksPrompt)
+					{
+						final GuiScreen currentScreen = Minecraft.getMinecraft().currentScreen;
+
+						Minecraft.getMinecraft().displayGuiScreen(new GuiConfirmOpenLink((result, id) ->
+						{
+							if (result)
+							{
+								try
+								{
+									NetUtils.openURI(uri);
+								}
+								catch (Exception ex)
+								{
+									ex.printStackTrace();
+								}
+							}
+
+							Minecraft.getMinecraft().displayGuiScreen(currentScreen);
+						}, scheme + ':' + path, 0, false));
+					}
+					else
+					{
+						NetUtils.openURI(uri);
+					}
+
+					return true;
+				}
+				catch (Exception ex)
+				{
+					ex.printStackTrace();
+					return false;
+				}
+			}
+			case "file":
+			{
+				try
+				{
+					NetUtils.openURI(new URI("file:" + path));
+					return true;
+				}
+				catch (Exception ex)
+				{
+					ex.printStackTrace();
+					return false;
+				}
+			}
+			case "command":
+				ClientUtils.execClientCommand(path, false);
+				return true;
+			case "custom":
+				return new CustomClickEvent(new ResourceLocation(path)).post();
+			default:
+				return new CustomClickEvent(new ResourceLocation(scheme, path)).post();
+		}
+	}
+
+	private void openObject(QuestObjectBase object)
+	{
+		if (object instanceof Chapter)
+		{
+			selectChapter((Chapter) object);
+		}
+		else if (object instanceof Quest)
+		{
+			Quest quest = (Quest) object;
+
+			if (quest.chapter != null)
+			{
+				lastChapterId = quest.chapter.id;
+			}
+
+			detail.viewed = quest;
+			centerOn(quest);
+		}
+		else if (object instanceof Task)
+		{
+			Quest quest = ((Task) object).quest;
+
+			if (quest != null)
+			{
+				openObject(quest);
+			}
+		}
+		else if (object instanceof Reward)
+		{
+			Quest quest = ((Reward) object).quest;
+
+			if (quest != null)
+			{
+				openObject(quest);
+			}
+		}
+	}
+
+	private void toggleSelected(Movable movable)
+	{
+		if (!selected.remove(movable))
+		{
+			selected.add(movable);
+		}
+	}
+
+	private static boolean isCtrlDown()
+	{
+		return Keyboard.isKeyDown(Keyboard.KEY_LCONTROL) || Keyboard.isKeyDown(Keyboard.KEY_RCONTROL);
+	}
+
+	/** 和原版一致：编辑依赖后校验环路，失败就回滚并提示。 */
+	private void editDependency(Quest quest, QuestObject object, boolean add)
+	{
+		List<QuestObject> prev = new ArrayList<>(quest.dependencies);
+
+		if (add != quest.hasDependency(object))
+		{
+			if (add)
+			{
+				quest.dependencies.add(object);
+			}
+			else
+			{
+				quest.dependencies.remove(object);
+			}
+		}
+
+		if (quest.verifyDependencies(false))
+		{
+			new MessageEditObject(quest).sendToServer();
+		}
+		else
+		{
+			quest.dependencies.clear();
+			quest.dependencies.addAll(prev);
+			notifyPlayer(I18n.format("ftbquests.gui.looping_dependencies"));
+		}
+	}
+
+	private void editDependencySelected(Quest quest, boolean add, boolean reverse)
+	{
+		for (Movable movable : new ArrayList<>(selected))
+		{
+			if (movable instanceof Quest)
+			{
+				Quest q = (Quest) movable;
+				editDependency(reverse ? q : quest, reverse ? quest : q, add);
+			}
+		}
+	}
+
+	private void openSelectionMenu(Quest quest, int x, int y)
+	{
+		List<MenuItem> items = new ArrayList<>();
+
+		if (!selected.contains(quest))
+		{
+			items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.gui.add_dependencies"), () -> editDependencySelected(quest, true, false)));
+			items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("ftbquests.gui.remove_dependencies"), () -> editDependencySelected(quest, false, false)));
+			items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.gui.add_dependencies_self"), () -> editDependencySelected(quest, true, true)));
+			items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("ftbquests.gui.remove_dependencies_self"), () -> editDependencySelected(quest, false, true)));
+			items.add(MenuItem.separator());
+			items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("gui.move"), () -> movingObjects = true));
+		}
+		else
+		{
+			items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.gui.add_reward_all"), () -> openRewardAllMenu(x, y)));
+			items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("ftbquests.gui.move_to_chapter"), () -> openMoveToChapterMenu(x, y)));
+			items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () -> openDeleteSelectedMenu(x, y)));
+			items.add(MenuItem.separator());
+			items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("gui.move"), () -> movingObjects = true));
+		}
+
+		openMenu(x, y, items);
+	}
+
+	/** 把选中的对象移动到另一个章节（原版 move_to_chapter 子菜单）。 */
+	private void openMoveToChapterMenu(int x, int y)
+	{
+		List<MenuItem> items = new ArrayList<>();
+		Chapter current = selectedChapter();
+
+		if (ClientQuestFile.exists())
+		{
+			for (Chapter chapter : ClientQuestFile.INSTANCE.chapters)
+			{
+				if (chapter == null || chapter.invalid)
+				{
+					continue;
+				}
+
+				items.add(new MenuItem(chapter.getIcon(), chapter.getTitle(), () -> moveSelectedTo(chapter), chapter != current));
+			}
+		}
+
+		if (items.isEmpty())
+		{
+			items.add(MenuItem.label(I18n.format("ftbquests.chapter")));
+		}
+
+		openMenu(x, y, items);
+	}
+
+	private void moveSelectedTo(Chapter target)
+	{
+		for (Movable movable : new ArrayList<>(selected))
+		{
+			movable.move(target, movable.getX(), movable.getY());
+		}
+
+		selected.clear();
+	}
+
+	/** 批量添加奖励：先选奖励类型，再在创建界面配好一份，复制到所有选中任务。 */
+	private void openRewardAllMenu(int x, int y)
+	{
+		List<MenuItem> items = new ArrayList<>();
+
+		if (RewardType.getRegistry() != null)
+		{
+			for (RewardType type : RewardType.getRegistry().getValuesCollection())
+			{
+				items.add(new MenuItem(type.getIcon(), type.getDisplayName(), () -> createRewardAll(type)));
+			}
+		}
+
+		if (items.isEmpty())
+		{
+			items.add(MenuItem.label(I18n.format("ftbquests.reward")));
+		}
+
+		openMenu(x, y, items);
+	}
+
+	private void createRewardAll(RewardType type)
+	{
+		List<Quest> quests = new ArrayList<>();
+
+		for (Movable movable : selected)
+		{
+			if (movable instanceof Quest)
+			{
+				quests.add((Quest) movable);
+			}
+		}
+
+		if (quests.isEmpty())
+		{
+			return;
+		}
+
+		type.getGuiProvider().openCreationGui(TREE_GUI, quests.get(0), reward ->
+		{
+			NBTTagCompound nbt = new NBTTagCompound();
+			reward.writeData(nbt);
+
+			for (Quest quest : quests)
+			{
+				Reward r = type.provider.create(quest);
+				r.readData(nbt);
+				NBTTagCompound extra = new NBTTagCompound();
+				extra.setString("type", type.getTypeForNBT());
+				new MessageCreateObject(r, extra).sendToServer();
+			}
+
+			notifyPlayer(I18n.format("ftbquests.gui.create_sent"));
+		});
+	}
+
+	private void openDeleteSelectedMenu(int x, int y)
+	{
+		List<MenuItem> items = new ArrayList<>();
+		items.add(MenuItem.label(I18n.format("delete_item", I18n.format("ftbquests.quests") + " [" + selected.size() + "]")));
+		items.add(MenuItem.separator());
+		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () ->
+		{
+			for (Movable movable : new ArrayList<>(selected))
+			{
+				if (movable instanceof Quest)
+				{
+					ClientQuestFile.INSTANCE.deleteObject(((Quest) movable).id);
+				}
+			}
+
+			selected.clear();
+		}));
+		items.add(new MenuItem(ThemeProperties.CLOSE_ICON.get(), I18n.format("gui.cancel"), null));
+		openMenu(x, y, items);
 	}
 
 	// ------------------------------------------------------------------ 编辑操作
@@ -1885,57 +2050,137 @@ public final class QuestTreeScreen
 		double[] pos = canvasToQuest(x, y);
 		List<MenuItem> items = new ArrayList<>();
 		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.task"), () -> openTypePicker(null, pos, false)));
+		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.chapter.image"), () -> createChapterImage(pos)));
 		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.chapter"), this::addChapter));
 		items.add(MenuItem.separator());
 		items.add(new MenuItem(ThemeProperties.SETTINGS_ICON.get(), I18n.format("ftbquests.gui.edit_file"), () -> ClientQuestFile.INSTANCE.onEditButtonClicked()));
 		openMenu(x, y, items);
 	}
 
+	private void createChapterImage(double[] pos)
+	{
+		Chapter chapter = selectedChapter();
+
+		if (chapter == null)
+		{
+			return;
+		}
+
+		ChapterImage image = new ChapterImage(chapter);
+		image.x = pos[0];
+		image.y = pos[1];
+		chapter.images.add(image);
+		new MessageEditObject(chapter).sendToServer();
+	}
+
 	private void openQuestMenu(Quest quest, int x, int y)
 	{
 		List<MenuItem> items = new ArrayList<>();
-		items.add(new MenuItem(ThemeProperties.SETTINGS_ICON.get(), I18n.format("gui.edit"), quest::onEditButtonClicked));
+		items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("ftbquests.gui.move"), () -> movingQuest = quest));
 		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.task"), () -> openTypePicker(quest, null, false)));
 		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.reward"), () -> openTypePicker(quest, null, true)));
-		items.add(new MenuItem(ThemeProperties.WIDGET_BORDER.get().isEmpty() ? null : ThemeProperties.LEFT_ARROW.get(), I18n.format("ftbquests.gui.move"), () -> movingQuest = quest));
+		items.add(new MenuItem(GuiIcons.INFO, I18n.format("ftbquests.gui.edit_text"), () -> TextEditorFrame.open(quest)));
+
+		if (!quest.guidePage.isEmpty())
+		{
+			items.add(new MenuItem(GuiIcons.INFO, I18n.format("ftbquests.gui.open_in_guide"), () -> handleClick("guide", quest.guidePage)));
+		}
+
 		items.add(MenuItem.separator());
-		items.add(new MenuItem(ThemeProperties.CHECK_ICON.get(), I18n.format("ftbquests.gui.reset_progress"), () -> sendChangeProgress(quest, ChangeProgress.RESET)));
-		items.add(new MenuItem(ThemeProperties.CHECK_ICON.get(), I18n.format("ftbquests.gui.complete"), () -> sendChangeProgress(quest, ChangeProgress.COMPLETE)));
-		items.add(MenuItem.separator());
-		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () -> openDeleteMenu(quest, x, y)));
+		addObjectMenuItems(items, quest, x, y);
 		openMenu(x, y, items);
 	}
 
 	private void openChapterMenu(Chapter chapter, int x, int y)
 	{
 		List<MenuItem> items = new ArrayList<>();
-		items.add(new MenuItem(ThemeProperties.SETTINGS_ICON.get(), I18n.format("gui.edit"), chapter::onEditButtonClicked));
-		items.add(new MenuItem(ThemeProperties.LEFT_ARROW.get(), I18n.format("ftbquests.gui.move_left"), () -> new MessageMoveChapter(chapter.id, true).sendToServer()));
-		items.add(new MenuItem(ThemeProperties.RIGHT_ARROW.get(), I18n.format("ftbquests.gui.move_right"), () -> new MessageMoveChapter(chapter.id, false).sendToServer()));
+		items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("gui.move"), () -> new MessageMoveChapter(chapter.id, true).sendToServer(), chapter.getIndex() > 0));
+		items.add(new MenuItem(ThemeProperties.MOVE_DOWN_ICON.get(), I18n.format("gui.move"), () -> new MessageMoveChapter(chapter.id, false).sendToServer(), chapter.getIndex() < ClientQuestFile.INSTANCE.chapters.size() - 1));
 		items.add(MenuItem.separator());
-		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.chapter"), this::addChapter));
-		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () -> openDeleteMenu(chapter, x, y)));
+		addObjectMenuItems(items, chapter, x, y);
 		openMenu(x, y, items);
 	}
 
-	private void openTaskMenu(Task task, int x, int y)
+	void openTaskMenu(Task task, int x, int y)
 	{
 		List<MenuItem> items = new ArrayList<>();
-		items.add(new MenuItem(ThemeProperties.SETTINGS_ICON.get(), I18n.format("gui.edit"), task::onEditButtonClicked));
 		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.reward"), () -> openTypePicker(task.quest, null, true)));
 		items.add(MenuItem.separator());
-		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () -> openDeleteMenu(task, x, y)));
+		addObjectMenuItems(items, task, x, y);
 		openMenu(x, y, items);
 	}
 
-	private void openRewardMenu(Reward reward, int x, int y)
+	void openRewardMenu(Reward reward, int x, int y)
 	{
 		List<MenuItem> items = new ArrayList<>();
-		items.add(new MenuItem(ThemeProperties.SETTINGS_ICON.get(), I18n.format("gui.edit"), reward::onEditButtonClicked));
-		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.reward"), () -> openTypePicker(reward.quest, null, true)));
-		items.add(MenuItem.separator());
-		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () -> openDeleteMenu(reward, x, y)));
+		addObjectMenuItems(items, reward, x, y);
 		openMenu(x, y, items);
+	}
+
+	/**
+	 * 原版 GuiQuestTree.addObjectMenuItems 的完整实现：
+	 * 可迭代配置项（含当前值提示）→ 编辑 → 奖励表 → 删除(二次确认) → 重置进度 → 立即完成 → 复制ID。
+	 */
+	private void addObjectMenuItems(List<MenuItem> items, QuestObjectBase object, int x, int y)
+	{
+		ConfigGroup group = ConfigGroup.newGroup(FTBQuests.MOD_ID);
+		ConfigGroup g = object.createSubGroup(group);
+		object.getConfig(g);
+
+		List<MenuItem> configItems = new ArrayList<>();
+
+		for (ConfigValueInstance inst : g.getValues())
+		{
+			if (!(inst.getValue() instanceof IIteratingConfig))
+			{
+				continue;
+			}
+
+			String name = inst.getDisplayName().getFormattedText();
+
+			if (!inst.getCanEdit())
+			{
+				name = TextFormatting.GRAY + name;
+			}
+
+			MenuItem item = new MenuItem(inst.getIcon(), name, () -> inst.getValue().onClicked(TREE_GUI, inst, MouseButton.LEFT, () -> new MessageEditObject(object).sendToServer()));
+			item.info = inst.getValue().getStringForGUI().getFormattedText();
+			configItems.add(item);
+		}
+
+		if (!configItems.isEmpty())
+		{
+			configItems.sort(Comparator.comparing(item -> StringUtils.unformatted(item.label)));
+			items.addAll(configItems);
+			items.add(MenuItem.separator());
+		}
+
+		items.add(new MenuItem(ThemeProperties.EDIT_ICON.get(), I18n.format("selectServer.edit"), object::onEditButtonClicked));
+
+		if (object instanceof RandomReward && !QuestObjectBase.isNull(((RandomReward) object).getTable()))
+		{
+			items.add(new MenuItem(ThemeProperties.EDIT_ICON.get(), I18n.format("ftbquests.reward_table.edit"), () -> ((RandomReward) object).getTable().onEditButtonClicked()));
+		}
+
+		items.add(new MenuItem(ThemeProperties.DELETE_ICON.get(), I18n.format("selectServer.delete"), () -> openDeleteMenu(object, x, y)));
+		items.add(new MenuItem(ThemeProperties.RELOAD_ICON.get(), I18n.format("ftbquests.gui.reset_progress"), () -> sendChangeProgress(object, ChangeProgress.RESET)));
+
+		if (object instanceof QuestObject)
+		{
+			items.add(new MenuItem(ThemeProperties.CHECK_ICON.get(), I18n.format("ftbquests.gui.complete_instantly"), () -> sendChangeProgress(object, ChangeProgress.COMPLETE)));
+		}
+
+		items.add(new MenuItem(ThemeProperties.WIKI_ICON.get(), I18n.format("ftbquests.gui.copy_id"), () -> copyToClipboard(QuestObjectBase.getCodeString(object))));
+	}
+
+	private static void copyToClipboard(String text)
+	{
+		GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+
+		if (screen != null)
+		{
+			screen.setClipboardString(text);
+		}
 	}
 
 	private void openDeleteMenu(QuestObjectBase object, int x, int y)
@@ -1957,7 +2202,7 @@ public final class QuestTreeScreen
 		menu = newMenu;
 	}
 
-	private void openTypePicker(@Nullable Quest target, @Nullable double[] pos, boolean reward)
+	void openTypePicker(@Nullable Quest target, @Nullable double[] pos, boolean reward)
 	{
 		TypePicker p = new TypePicker();
 		p.targetQuest = target;
@@ -2054,279 +2299,7 @@ public final class QuestTreeScreen
 		}
 	}
 
-	// ------------------------------------------------------------------ 绘制工具
-
-	private static void fill(int x, int y, int w, int h, Color4I color)
-	{
-		if (w <= 0 || h <= 0 || color == null || color.isEmpty())
-		{
-			return;
-		}
-
-		GuiHelper.setupDrawing();
-		color.draw(x, y, w, h);
-		GlStateManager.enableTexture2D();
-		GlStateManager.color(1F, 1F, 1F, 1F);
-	}
-
-	private static void frame(int x, int y, int w, int h, Color4I color)
-	{
-		fill(x, y, w, 1, color);
-		fill(x, y + h - 1, w, 1, color);
-		fill(x, y, 1, h, color);
-		fill(x + w - 1, y, 1, h, color);
-	}
-
-	private static void line(int x1, int y1, int x2, int y2, Color4I color)
-	{
-		int dx = x2 - x1;
-		int dy = y2 - y1;
-		int steps = Math.max(Math.abs(dx), Math.abs(dy)) / 3;
-
-		if (steps <= 0)
-		{
-			fill(x1, y1, 2, 2, color);
-			return;
-		}
-
-		for (int i = 0; i <= steps; i++)
-		{
-			fill(x1 + dx * i / steps, y1 + dy * i / steps, 2, 2, color);
-		}
-	}
-
-	private static void icon(@Nullable Icon icon, int x, int y, int w, int h)
-	{
-		if (icon == null || icon.isEmpty() || w <= 0 || h <= 0)
-		{
-			return;
-		}
-
-		try
-		{
-			GuiHelper.setupDrawing();
-			GlStateManager.enableTexture2D();
-			GlStateManager.color(1F, 1F, 1F, 1F);
-			icon.draw(x, y, w, h);
-		}
-		finally
-		{
-			RenderHelper.disableStandardItemLighting();
-			GuiHelper.setupDrawing();
-			GlStateManager.color(1F, 1F, 1F, 1F);
-		}
-	}
-
-	private static void text(String value, int x, int y, int color)
-	{
-		if (value == null || value.isEmpty())
-		{
-			return;
-		}
-
-		GuiHelper.setupDrawing();
-		Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(value, x, y, color);
-	}
-
-	private static String trim(String value, int width)
-	{
-		if (value == null)
-		{
-			return "";
-		}
-
-		FontRenderer font = Minecraft.getMinecraft().fontRenderer;
-
-		if (font.getStringWidth(value) <= width)
-		{
-			return value;
-		}
-
-		StringBuilder builder = new StringBuilder();
-		int used = 0;
-
-		for (char c : value.toCharArray())
-		{
-			int w = font.getCharWidth(c);
-
-			if (used + w > width - 10)
-			{
-				return builder.append("...").toString();
-			}
-
-			builder.append(c);
-			used += w;
-		}
-
-		return builder.toString();
-	}
-
 	// ------------------------------------------------------------------ 内部结构
-
-	/** 章节行 */
-	private static final class Row
-	{
-		private final Chapter chapter;
-		private final String title;
-		private final int depth;
-		private int x = 0;
-		private int y = 0;
-		private int w = 0;
-		private int h = 0;
-
-		private Row(Chapter chapter)
-		{
-			this.chapter = chapter;
-			this.title = chapter.getTitle();
-			int d = 0;
-			Chapter group = chapter.group;
-
-			while (group != null)
-			{
-				d++;
-				group = group.group;
-			}
-
-			this.depth = d;
-		}
-	}
-
-	/** 右键菜单 */
-	private static final class Menu
-	{
-		private final List<MenuItem> items = new ArrayList<>();
-		private int x = 0;
-		private int y = 0;
-
-		private int width(FontRenderer font)
-		{
-			int w = 40;
-
-			for (MenuItem item : items)
-			{
-				if (!item.separator)
-				{
-					w = Math.max(w, font.getStringWidth(item.label) + 22);
-				}
-			}
-
-			return w;
-		}
-
-		private int height()
-		{
-			int h = 2;
-
-			for (MenuItem item : items)
-			{
-				h += item.separator ? 5 : 12;
-			}
-
-			return h;
-		}
-	}
-
-	/** 菜单条目 */
-	private static final class MenuItem
-	{
-		@Nullable
-		private final Icon icon;
-		private final String label;
-		@Nullable
-		private final Runnable action;
-		private final boolean enabled;
-		private final boolean separator;
-		private int x = 0;
-		private int y = 0;
-		private int w = 0;
-		private int h = 0;
-
-		private MenuItem(@Nullable Icon icon, String label, @Nullable Runnable action)
-		{
-			this(icon, label, action, true);
-		}
-
-		private MenuItem(@Nullable Icon icon, String label, @Nullable Runnable action, boolean enabled)
-		{
-			this.icon = icon;
-			this.label = label;
-			this.action = action;
-			this.enabled = enabled;
-			this.separator = false;
-		}
-
-		private MenuItem()
-		{
-			this.icon = null;
-			this.label = "";
-			this.action = null;
-			this.enabled = false;
-			this.separator = true;
-		}
-
-		private static MenuItem separator()
-		{
-			return new MenuItem();
-		}
-
-		private static MenuItem label(String label)
-		{
-			return new MenuItem(null, label, null, false);
-		}
-	}
-
-	/** 任务类型选择器 */
-	private static final class TypePicker
-	{
-		@Nullable
-		private Quest targetQuest = null;
-		@Nullable
-		private double[] pos = null;
-		private boolean reward = false;
-		private double scroll = 0D;
-		private int x = 0;
-		private int y = 0;
-		private int w = 0;
-		private int h = 0;
-		private int listTop = 0;
-		private int listH = 0;
-	}
-
-	/** 左侧章节标签 */
-	private static final class ChapterTab
-	{
-		private final Chapter chapter;
-		private final int x;
-		private final int y;
-		private final int w;
-		private final int h;
-
-		private ChapterTab(Chapter chapter, int x, int y, int w, int h)
-		{
-			this.chapter = chapter;
-			this.x = x;
-			this.y = y;
-			this.w = w;
-			this.h = h;
-		}
-	}
-
-	/** 右侧竖排按钮 */
-	private static final class ScreenButton
-	{
-		private final int x;
-		private final int y;
-		private final Icon icon;
-		private final Runnable action;
-
-		private ScreenButton(int x, int y, Icon icon, Runnable action)
-		{
-			this.x = x;
-			this.y = y;
-			this.icon = icon;
-			this.action = action;
-		}
-	}
 
 	/** 全屏控件：绘制 + 输入 */
 	private static final class Root extends Widget<Root> implements Interactable
@@ -2371,11 +2344,12 @@ public final class QuestTreeScreen
 		@Override
 		public Interactable.Result onMousePressed(int button)
 		{
-			if (button != 0 && button != 1)
+			if (button != 0 && button != 1 && button != 2)
 			{
 				return Interactable.Result.IGNORE;
 			}
 
+			screen.syncSize(getContext().getScreen());
 			screen.click(button, mouseX(), mouseY());
 			return Interactable.Result.ACCEPT;
 		}
@@ -2383,8 +2357,15 @@ public final class QuestTreeScreen
 		@Override
 		public boolean onMouseScroll(UpOrDown direction, int amount)
 		{
+			screen.syncSize(getContext().getScreen());
 			screen.scroll(direction, mouseX(), mouseY());
 			return true;
+		}
+
+		@Override
+		public Interactable.Result onKeyPressed(char typedChar, int keyCode)
+		{
+			return screen.keyPressed(keyCode, typedChar) ? Interactable.Result.ACCEPT : Interactable.Result.IGNORE;
 		}
 	}
 }

@@ -55,14 +55,21 @@ public class BiomeTask extends Task
 	public void writeNetData(DataOut data)
 	{
 		super.writeNetData(data);
-		data.writeResourceLocation(biome.getRegistryName());
+		// 未配置生物群系的任务也必须能同步，否则整个任务书同步包会抛 NPE
+		boolean hasBiome = biome != null && biome.getRegistryName() != null;
+		data.writeBoolean(hasBiome);
+
+		if (hasBiome)
+		{
+			data.writeResourceLocation(biome.getRegistryName());
+		}
 	}
 
 	@Override
 	public void readNetData(DataIn data)
 	{
 		super.readNetData(data);
-		biome = Biome.REGISTRY.getObject(data.readResourceLocation());
+		biome = data.readBoolean() ? Biome.REGISTRY.getObject(data.readResourceLocation()) : null;
 	}
 
 	@Override

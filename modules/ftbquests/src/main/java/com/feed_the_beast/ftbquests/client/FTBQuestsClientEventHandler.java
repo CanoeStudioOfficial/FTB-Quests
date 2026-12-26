@@ -146,7 +146,7 @@ public class FTBQuestsClientEventHandler
 	{
 		if (FTBQuestsClient.KEY_QUESTS.isPressed())
 		{
-			ClientQuestFile.INSTANCE.openQuestGui(Minecraft.getMinecraft().player);
+			openQuestGuiSafely();
 		}
 
 		if (FTBQuestsClient.KEY_QUEST_UI.isPressed())
@@ -160,8 +160,22 @@ public class FTBQuestsClientEventHandler
 	{
 		if (event.getID().getNamespace().equals(FTBQuests.MOD_ID) && "open_gui".equals(event.getID().getPath()))
 		{
-			ClientQuestFile.INSTANCE.openQuestGui(Minecraft.getMinecraft().player);
 			event.setCanceled(true);
+			openQuestGuiSafely();
+		}
+	}
+
+	/** 客户端文件还没同步下来时 INSTANCE 是 null，直接调用会在点击按钮时崩游戏。 */
+	private static void openQuestGuiSafely()
+	{
+		if (ClientQuestFile.exists())
+		{
+			ClientQuestFile.INSTANCE.openQuestGui(Minecraft.getMinecraft().player);
+		}
+		else
+		{
+			// 打开空界面，服务端同步到达后界面会自己刷出来
+			QuestTreeScreen.open();
 		}
 	}
 
