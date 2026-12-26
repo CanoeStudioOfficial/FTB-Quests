@@ -65,6 +65,7 @@ public class MessageCreateObject extends MessageToServer
 	{
 		if (FTBQuests.canEdit(player))
 		{
+			ServerQuestFile.INSTANCE.pushUndo();
 			QuestObjectBase object = ServerQuestFile.INSTANCE.create(type, parent, extra == null ? new NBTTagCompound() : extra);
 			object.readData(nbt);
 			object.id = ServerQuestFile.INSTANCE.newID();

@@ -78,6 +78,7 @@ ftbquests.icon.tooltip=Icono personalizado
 ftbquests.tags=Tags
 ftbquests.tags.tooltip=Usado para temas y eventos de KubeJs
 ftbquests.completion_command=Comando de completado
+ftbquests.completed=Completado
 ftbquests.dependencies=Dependencias
 ftbquests.dependency=Dependencia
 
@@ -109,7 +110,6 @@ ftbquests.loot.entitytype.boss=Jefe
 ftbquests.chapter=Capitulo
 ftbquests.chapters=Capitulos
 ftbquests.chapter.completed=Capitulo Completado!
-ftbquests.chapter.description=Descripcion
 ftbquests.chapter.always_invisible=Siempre invisible
 ftbquests.chapter.group=Grupo
 
@@ -130,7 +130,6 @@ ftbquests.quest.shape.hexagon=Hexagono
 ftbquests.quest.shape.octagon=Octagono
 ftbquests.quest.shape.heart=Corazon
 ftbquests.quest.shape.gear=Engranaje
-ftbquests.quest.text=Texto
 ftbquests.quest.can_repeat=Puede ser repetible
 ftbquests.quest.tasks_ignore_dependencies=Tareas ignoran dependencias
 ftbquests.quest.tasks_ignore_dependencies.tooltip=Permite empezar tareas sin importar las dependencias
@@ -148,6 +147,12 @@ ftbquests.quest.min_required_dependencies.tooltip=Si pones esto a mayor que 0, s
 ftbquests.quest.hide_text_until_complete=Esconder texto hasta que la mision se complete
 ftbquests.quest.disable_jei=Desactivar Receta de JEI
 
+ftbquests.gui.move_to_group=Mover a grupo…
+ftbquests.gui.remove_from_group=Quitar del grupo
+ftbquests.gui.ungroup=Deshacer grupo
+ftbquests.gui.group_none=Nivel superior (sin grupo)
+ftbquests.gui.chapter_empty=Capítulo vacío (sin misiones)
+ftbquests.gui.unclaimed_rewards=Recompensas sin reclamar
 ftbquests.gui.edit_file=Editar archivo
 ftbquests.gui.save_as_file=Guardar como archivo
 ftbquests.gui.export_spreadsheet=Exportar Spreadsheet
@@ -161,8 +166,6 @@ ftbquests.gui.reset_progress=Reiniciar progreso
 ftbquests.gui.reset_progress_q=Reiniciar progreso para tu equipo?
 ftbquests.gui.complete_instantly=Completar instantaneamente
 ftbquests.gui.complete_instantly_q=Completar esta tarea instantaneamente?
-ftbquests.gui.set_dep=Poner seleccionado como dependencia
-ftbquests.gui.rem_dep=Eliminar dependencia
 ftbquests.gui.copy_id=Copiar ID
 ftbquests.gui.no_tasks=Sin Tareas
 ftbquests.gui.no_rewards=Sin recompensas
@@ -388,3 +391,91 @@ commands.ftbquests.weigh_from_emc.text=Cambiado el tamaño de recompensa de obje
 commands.ftbquests.export_rewards_to_chest.usage=/ftbquests export_rewards_to_chest <reward_table>
 commands.ftbquests.export_rewards_to_chest.text=Exportados %s / %s objetos desde '%s'
 commands.ftbquests.auto_pin.usage=/ftbquests auto_pin
+
+tile.ftbquests.chest.deprecated=Este bloque esta obsoleto! Usa Recolector de recompensas y Pantalla de tarea!
+tile.ftbquests.reward_collector.name=Recolector de recompensas
+tile.ftbquests.reward_collector.tooltip=Recoge recompensas de misiones repetibles
+
+key.ftbquests.quest_ui=Interfaz de FTB Quests (ModularUI, solo lectura)
+
+ftbquests.file.grid_scale=Escala de la cuadricula
+
+ftbquests.chapter.subtitle=Subtitulo
+ftbquests.chapter.default_quest_shape=Forma de mision por defecto
+
+ftbquests.chapter.image=Imagen
+ftbquests.chapter.image.x=X
+ftbquests.chapter.image.y=Y
+ftbquests.chapter.image.width=Ancho
+ftbquests.chapter.image.height=Alto
+ftbquests.chapter.image.rotation=Rotacion
+ftbquests.chapter.image.image=Imagen
+ftbquests.chapter.image.hover=Texto al pasar el cursor
+ftbquests.chapter.image.click=Click
+ftbquests.chapter.image.dev=Solo visible en modo edicion
+
+ftbquests.quest.subtitle=Subtitulo
+ftbquests.quest.size=Tamaño
+ftbquests.quest.shape.default=Por defecto
+ftbquests.quest.text_hidden_outside_edit_mode=El texto esta oculto fuera del modo edicion
+ftbquests.quest.optional=Opcional
+ftbquests.quest.min_width=Ancho minimo de la ventana de mision abierta
+ftbquests.quest.or_tasks=Logica de tareas OR
+
+ftbquests.gui.add_dependencies=Añadir seleccionado como dependencia
+ftbquests.gui.create_failed=Error al crear, revisa el permiso de edicion o la respuesta del servidor
+ftbquests.gui.create_sent=Solicitud de creacion enviada
+ftbquests.gui.chapter_creating=No se encontro ningun capitulo, creando uno, por favor selecciona el tipo de tarea de nuevo
+ftbquests.gui.remove_dependencies=Quitar seleccionado de las dependencias
+ftbquests.gui.add_dependencies_self=Añadir como dependencia de lo seleccionado
+ftbquests.gui.remove_dependencies_self=Quitar como dependencia de lo seleccionado
+ftbquests.gui.reload_theme=Recargar tema
+ftbquests.gui.view_dependencies=Ver dependencias
+ftbquests.gui.view_dependants=Ver dependientes
+ftbquests.gui.no_dependencies=Sin dependencias
+ftbquests.gui.no_dependants=Sin dependientes
+ftbquests.gui.edit_text=Editar texto
+
+ftbquests.task.ftbquests.item.convert_oredict=Convertir a objeto del Diccionario de Minerales
+ftbquests.task.ftbquests.item.only_from_crafting=Solo detectar desde fabricacion
+ftbquests.task.ftbquests.biome=Visitar bioma
+
+ftbquests.task.ftbquests.advancement.info=Click izquierdo para elegir desde el mapa de avances; click derecho para editar manualmente.
+ftbquests.gui.select_advancement_map=Mapa de avances
+ftbquests.gui.advancement.manual=ID de avance manual
+ftbquests.gui.advancement.loading=Cargando avances del servidor...
+ftbquests.gui.advancement.none=No se encontraron avances
+ftbquests.gui.advancement.done=Completado
+ftbquests.gui.advancement.in_progress=En progreso
+ftbquests.gui.advancement.hidden=Avance oculto
+ftbquests.gui.import_to_ftbq=Importacion rapida
+ftbquests.gui.import_to_ftbq.confirm_advancement=Importar "%s" como un nuevo capitulo de FTB Quests con %d misiones de avance?
+ftbquests.gui.import_to_ftbq.confirm_thaumcraft=Importar "%s" como un nuevo capitulo de FTB Quests y crear tareas de objetos desde %d entradas de investigacion?
+ftbquests.gui.import_to_ftbq.empty=No se encontro nada para importar.
+ftbquests.gui.import_to_ftbq.failed=La importacion fallo.
+
+ftbquests.task.ftbquests.thaumcraft_research=Investigacion de Thaumcraft
+ftbquests.task.ftbquests.thaumcraft_research.research=Clave de investigacion / Expresion
+ftbquests.task.ftbquests.thaumcraft_research.research.info=Click izquierdo para elegir desde el mapa de investigacion; click derecho para editar una expresion manualmente.
+ftbquests.task.ftbquests.thaumcraft_research.category=Categoria
+ftbquests.gui.select_thaumcraft_research=Seleccionar investigacion de Thaumcraft
+ftbquests.gui.select_thaumcraft_research_map=Mapa de investigacion de Thaumcraft
+ftbquests.gui.thaumcraft_research.map=Mapa de investigacion
+ftbquests.gui.thaumcraft_research.list=Lista de busqueda
+ftbquests.gui.thaumcraft_research.manual=Clave de investigacion / Expresion manual
+ftbquests.gui.thaumcraft_research.none=No se encontraron entradas de investigacion de Thaumcraft
+ftbquests.gui.thaumcraft_research.known=Investigacion conocida
+
+ftbquests.task.ftbquests.npc_quest.check_active=Comprobar si la mision esta activa
+
+ftbquests.task.ftbquests.reskillable=Habilidad de Reskillable
+ftbquests.task.ftbquests.reskillable.skill=Nombre de habilidad
+ftbquests.task.ftbquests.reskillable.skill_level=Nivel de habilidad
+ftbquests.task.ftbquests.reskillable.skillyouneed=Habilidad que necesitas
+
+ftbquests.reward.ftbquests.item.count=Cantidad
+
+ftbquests.reward.ftbquests.npc_quest=Mision de CustomNPCs
+ftbquests.reward.ftbquests.npc_quest.id=ID de mision
+
+commands.ftbquests.generate_chapter_with_all_items_in_game.usage=/ftbquests generate_chapter_with_all_items_in_game

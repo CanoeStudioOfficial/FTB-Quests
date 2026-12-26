@@ -39,6 +39,7 @@ import com.feed_the_beast.ftbquests.net.edit.MessageCreateObject;
 import com.feed_the_beast.ftbquests.net.edit.MessageCreateTaskAt;
 import com.feed_the_beast.ftbquests.net.edit.MessageEditObject;
 import com.feed_the_beast.ftbquests.net.edit.MessageMoveChapter;
+import com.feed_the_beast.ftbquests.net.edit.MessageUndoRedo;
 import com.feed_the_beast.ftbquests.quest.ChangeProgress;
 import com.feed_the_beast.ftbquests.quest.Chapter;
 import com.feed_the_beast.ftbquests.quest.ChapterImage;
@@ -77,7 +78,9 @@ import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.feed_the_beast.ftbquests.client.mui.QuestTreeDraw.fill;
@@ -116,6 +119,7 @@ public final class QuestTreeScreen
 	private static final int TAB_H = 18;
 	/** 1.20 ExpandChaptersButton：章节面板收起时，左侧 20px 条上只有这个居中箭头 */
 	private static final Icon ARROW_COLLAPSED = Icon.getIcon(FTBQuests.MOD_ID + ":textures/gui/arrow_collapsed.png");
+	private static final Icon ARROW_EXPANDED = Icon.getIcon(FTBQuests.MOD_ID + ":textures/gui/arrow_expanded.png");
 	/** 任务书主题：所有按钮/面板/滚动条/文字颜色都走 FTB Quests 的 9-patch 图标 */
 	private static final Theme THEME = FTBQuestsTheme.INSTANCE;
 
@@ -130,6 +134,8 @@ public final class QuestTreeScreen
 
 	/** 上次查看的章节 id，重新打开界面时恢复 */
 	private static int lastChapterId = 0;
+	/** 已展开的章节组 id（静态保存，关掉界面再打开仍然保留展开状态） */
+	private static final Set<Integer> expandedGroups = new HashSet<>();
 	@Nullable
 	private static QuestTreeScreen current = null;
 
@@ -204,6 +210,8 @@ public final class QuestTreeScreen
 		root.full();
 		panel.child(root);
 
+		// 打开界面时把上次查看章节所在的章节组展开
+		expandAncestors(selectedChapter());
 		refreshFrame();
 		centerChapter();
 		return panel;
@@ -287,15 +295,16 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		for (Chapter chapter : ClientQuestFile.INSTANCE.chapters)
+		Chapter chapter = selectedChapter();
+
+		for (Chapter c : ClientQuestFile.INSTANCE.chapters)
 		{
-			if (chapter != null && !chapter.invalid)
+			// 只从顶层章节开始递归，子章节由 addRow 按展开状态插入
+			if (c != null && !c.invalid && (c.group == null || c.group.invalid))
 			{
-				rows.add(new Row(chapter));
+				addRow(c);
 			}
 		}
-
-		Chapter chapter = selectedChapter();
 
 		if (chapter == null || chapter.invalid)
 		{
@@ -321,6 +330,38 @@ public final class QuestTreeScreen
 		}
 
 		clampScroll();
+	}
+
+	/** 递归插入章节行：展开的章节组才会把它的子章节排在后面 */
+	private void addRow(Chapter chapter)
+	{
+		boolean expanded = expandedGroups.contains(chapter.id) && chapter.hasChildren();
+		rows.add(new Row(chapter, expanded));
+
+		if (!expanded)
+		{
+			return;
+		}
+
+		for (Chapter child : ClientQuestFile.INSTANCE.chapters)
+		{
+			if (child != null && !child.invalid && child.group == chapter)
+			{
+				addRow(child);
+			}
+		}
+	}
+
+	/** 把某个章节的所有上级分组都标记为展开 */
+	private void expandAncestors(@Nullable Chapter chapter)
+	{
+		Chapter group = chapter == null ? null : chapter.group;
+
+		while (group != null && !group.invalid)
+		{
+			expandedGroups.add(group.id);
+			group = group.group;
+		}
 	}
 
 	// ------------------------------------------------------------------ 几何
@@ -465,8 +506,20 @@ public final class QuestTreeScreen
 		chapterScroll = 0D;
 		selected.clear();
 		movingObjects = false;
+		// 选中折叠分组里的章节时自动展开上级
+		expandAncestors(chapter);
 		refreshFrame();
 		centerChapter();
+	}
+
+	/** 折叠/展开一个章节组；展开时顺带把它的上级也展开 */
+	private void toggleGroup(Chapter chapter)
+	{
+		if (!expandedGroups.remove(chapter.id))
+		{
+			expandAncestors(chapter);
+			expandedGroups.add(chapter.id);
+		}
 	}
 
 	/** 把当前章节的所有任务居中显示。 */
@@ -506,8 +559,8 @@ public final class QuestTreeScreen
 
 		for (Row row : rows)
 		{
-			// 1.20 ChapterButton.getActualWidth：标题宽 + 20，层级缩进 7，右侧状态图标再留 16
-			w = Math.max(w, 20 + row.depth * 7 + font.getStringWidth(rowTitle(row)) + 16);
+			// 1.20 ChapterButton.getActualWidth：标题宽 + 20，层级缩进 7，章节组箭头 9，右侧状态图标再留 16
+			w = Math.max(w, 20 + row.depth * 7 + (row.hasChildren ? 9 : 0) + font.getStringWidth(rowTitle(row)) + 16);
 		}
 
 		// 面板不能盖住右侧按钮条，窄屏时按可用宽度收缩
@@ -527,6 +580,30 @@ public final class QuestTreeScreen
 
 		int progress = row.chapter.getRelativeProgress(data);
 		return progress > 0 && progress < 100 ? row.title + " " + TextFormatting.DARK_GREEN + progress + "%" : row.title;
+	}
+
+	/** 章节行右侧状态图标的说明文字（和绘制时的三种图标一一对应） */
+	private String chapterStatusText(Chapter chapter)
+	{
+		QuestData data = data();
+		UUID uuid = playerId();
+
+		if (chapter.quests.isEmpty() && !chapter.hasChildren())
+		{
+			return I18n.format("ftbquests.gui.chapter_empty");
+		}
+
+		if (data != null && uuid != null && chapter.hasUnclaimedRewards(uuid, data, true))
+		{
+			return I18n.format("ftbquests.gui.unclaimed_rewards");
+		}
+
+		if (data != null && chapter.isComplete(data))
+		{
+			return I18n.format("ftbquests.completed");
+		}
+
+		return "";
 	}
 
 	/** 按可用宽度截断：先截断基础标题再拼百分比，避免把格式码截掉 */
@@ -694,10 +771,19 @@ public final class QuestTreeScreen
 			}
 
 			int indent = row.depth * 7;
-			icon(row.chapter.getIcon(), row.x + 2 + indent, y + 1, 12, 12);
+			int iconX = row.x + 2 + indent;
+
+			// 章节组（有子章节）左侧画展开/收起箭头，图标和文字整体右移 9px
+			if (row.hasChildren)
+			{
+				icon(row.expanded ? ARROW_EXPANDED : ARROW_COLLAPSED, iconX, y + 5, 8, 8);
+				iconX += 9;
+			}
+
+			icon(row.chapter.getIcon(), iconX, y + 1, 12, 12);
 
 			Color4I textColor = selected || hover ? ThemeProperties.HOVER_TEXT_COLOR.get() : ThemeProperties.TEXT_COLOR.get();
-			text(rowText(row, row.w - 20 - indent - 16), row.x + 16 + indent, y + 3, textColor.rgba());
+			text(rowText(row, row.w - 20 - indent - (row.hasChildren ? 9 : 0) - 16), iconX + 14, y + 3, textColor.rgba());
 
 			// 右侧状态标记：1.20 ChapterButton 是 8x8，距右边缘 12px
 			if (row.chapter.quests.isEmpty() && !row.chapter.hasChildren())
@@ -1017,9 +1103,28 @@ public final class QuestTreeScreen
 			return;
 		}
 
-		// 章节面板浮在画布上时，被盖住的任务不应该再显示悬停提示
+		// 章节面板浮在画布上时，被盖住的任务不应该再显示悬停提示；
+		// 但章节行右侧的状态图标要给出说明（✕ = 空章节，! = 有未领奖励，✔ = 已完成）
 		if (chapterSlide > 0 && mx >= 0 && mx < chapterPanelWidth() && my >= 1 && my < ph - 1)
 		{
+			for (Row row : rows)
+			{
+				if (row.h > 0 && inRect(mx, my, row.x + row.w - 12, row.y + 1, 12, ROW_H - 2))
+				{
+					String status = chapterStatusText(row.chapter);
+
+					if (!status.isEmpty())
+					{
+						List<String> lines = new ArrayList<>();
+						lines.add(row.chapter.getTitle());
+						lines.add(status);
+						drawTooltip(lines, mx, my);
+					}
+
+					break;
+				}
+			}
+
 			return;
 		}
 
@@ -1126,6 +1231,13 @@ public final class QuestTreeScreen
 						selected.addAll(chapter.quests);
 					}
 
+					return true;
+				case Keyboard.KEY_Z:
+					// Ctrl+Z 撤销、Ctrl+Y 重做（服务端快照式历史）
+					new MessageUndoRedo(true).sendToServer();
+					return true;
+				case Keyboard.KEY_Y:
+					new MessageUndoRedo(false).sendToServer();
 					return true;
 				case Keyboard.KEY_D:
 					selected.clear();
@@ -1289,7 +1401,20 @@ public final class QuestTreeScreen
 					{
 						if (button == 0)
 						{
-							selectChapter(row.chapter);
+							// 点右侧状态图标 = 删除入口（仅编辑模式，仍会先弹确认菜单）
+							if (canEdit() && mx >= row.x + row.w - 12)
+							{
+								openDeleteMenu(row.chapter, mx, my);
+							}
+							// 点左侧箭头只折叠/展开章节组，点其它位置选中该章节
+							else if (row.hasChildren && mx < row.x + 2 + row.depth * 7 + 9)
+							{
+								toggleGroup(row.chapter);
+							}
+							else
+							{
+								selectChapter(row.chapter);
+							}
 						}
 						else if (button == 1 && canEdit())
 						{
@@ -2024,7 +2149,7 @@ public final class QuestTreeScreen
 	private void openQuestMenu(Quest quest, int x, int y)
 	{
 		List<MenuItem> items = new ArrayList<>();
-		items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("ftbquests.gui.move"), () -> movingQuest = quest));
+		items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("gui.move"), () -> movingQuest = quest));
 		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.task"), () -> openTypePicker(quest, null, false)));
 		items.add(new MenuItem(ThemeProperties.ADD_ICON.get(), I18n.format("ftbquests.reward"), () -> openTypePicker(quest, null, true)));
 		items.add(new MenuItem(GuiIcons.INFO, I18n.format("ftbquests.gui.edit_text"), () -> TextEditorFrame.open(quest)));
@@ -2045,8 +2170,92 @@ public final class QuestTreeScreen
 		items.add(new MenuItem(ThemeProperties.MOVE_UP_ICON.get(), I18n.format("gui.move"), () -> new MessageMoveChapter(chapter.id, true).sendToServer(), chapter.getIndex() > 0));
 		items.add(new MenuItem(ThemeProperties.MOVE_DOWN_ICON.get(), I18n.format("gui.move"), () -> new MessageMoveChapter(chapter.id, false).sendToServer(), chapter.getIndex() < ClientQuestFile.INSTANCE.chapters.size() - 1));
 		items.add(MenuItem.separator());
+
+		if (canEdit())
+		{
+			// 章节组：1.12.2 的“组”就是父章节，子章节的 group 字段指向它（Chapter.group，原版存档字段）
+			items.add(new MenuItem(ThemeProperties.EDIT_ICON.get(), I18n.format("ftbquests.gui.move_to_group"), () -> openChapterGroupMenu(chapter, x, y)));
+
+			if (chapter.hasGroup())
+			{
+				items.add(new MenuItem(ThemeProperties.CLOSE_ICON.get(), I18n.format("ftbquests.gui.remove_from_group"), () -> setChapterGroup(chapter, null)));
+			}
+
+			if (chapter.hasChildren())
+			{
+				items.add(new MenuItem(ThemeProperties.CLOSE_ICON.get(), I18n.format("ftbquests.gui.ungroup"), () -> ungroupChapter(chapter)));
+			}
+
+			items.add(MenuItem.separator());
+		}
+
 		addObjectMenuItems(items, chapter, x, y);
 		openMenu(x, y, items);
+	}
+
+	/** 选择要移入的分组（只在编辑模式下可用） */
+	private void openChapterGroupMenu(Chapter chapter, int x, int y)
+	{
+		List<MenuItem> items = new ArrayList<>();
+		items.add(MenuItem.label(I18n.format("ftbquests.gui.move_to_group")));
+		items.add(new MenuItem(ThemeProperties.CLOSE_ICON.get(), I18n.format("ftbquests.gui.group_none"), () -> setChapterGroup(chapter, null)));
+
+		for (Chapter candidate : ClientQuestFile.INSTANCE.chapters)
+		{
+			// 候选项只取顶层章节，且不能是自己或自己的上级（避免形成环）
+			if (candidate != null && !candidate.invalid && !candidate.hasGroup() && !isGroupChainOf(chapter, candidate))
+			{
+				items.add(new MenuItem(candidate.getIcon(), trim(candidate.getTitle(), 28), () -> setChapterGroup(chapter, candidate)));
+			}
+		}
+
+		openMenu(x, y, items);
+	}
+
+	/** 把章节移入/移出分组：group 字段就在 Chapter 的 NBT 里，整章回写即可由服务端解析 */
+	private void setChapterGroup(Chapter chapter, @Nullable Chapter group)
+	{
+		if (chapter.group == group)
+		{
+			return;
+		}
+
+		chapter.group = group;
+
+		if (group != null)
+		{
+			expandedGroups.add(group.id);
+		}
+
+		expandAncestors(chapter);
+		new MessageEditObject(chapter).sendToServer();
+		refreshFrame();
+	}
+
+	/** 解散分组：子章节全部移回顶层，分组章节本身保留 */
+	private void ungroupChapter(Chapter chapter)
+	{
+		for (Chapter child : new ArrayList<>(chapter.getChildren()))
+		{
+			setChapterGroup(child, null);
+		}
+
+		expandedGroups.remove(chapter.id);
+		refreshFrame();
+	}
+
+	/** candidate 是否是 chapter 自己或它的上级（用来排除会造成循环的分组） */
+	private static boolean isGroupChainOf(Chapter chapter, Chapter candidate)
+	{
+		for (Chapter c = chapter; c != null && !c.invalid; c = c.group)
+		{
+			if (c == candidate)
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	void openTaskMenu(Task task, int x, int y)

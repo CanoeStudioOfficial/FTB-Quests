@@ -11,6 +11,7 @@ import com.feed_the_beast.ftblib.events.team.ForgeTeamPlayerLeftEvent;
 import com.feed_the_beast.ftblib.events.team.ForgeTeamSavedEvent;
 import com.feed_the_beast.ftblib.lib.data.ForgePlayer;
 import com.feed_the_beast.ftblib.lib.data.ForgeTeam;
+import com.feed_the_beast.ftblib.lib.data.Universe;
 import com.feed_the_beast.ftblib.lib.data.NBTDataStorage;
 import com.feed_the_beast.ftblib.lib.util.FileUtils;
 import com.feed_the_beast.ftblib.lib.util.NBTUtils;
@@ -42,6 +43,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
+import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -145,6 +147,111 @@ public class ServerQuestData extends QuestData implements NBTDataStorage.Data
 		if (event.getPlayer().isOnline())
 		{
 			new MessageChangedTeam(event.getPlayer().getId(), event.getTeam().getUID()).sendTo(event.getPlayer().getPlayer());
+		}
+	}
+
+	/** 生成整份任务文件同步消息（登录、撤销/重做后的强制重同步共用） */
+	@Nullable
+	public static MessageSyncQuests createSyncMessage(EntityPlayerMP player)
+	{
+		Universe universe = Universe.get();
+		ForgePlayer forgePlayer = universe.getPlayer(player);
+
+		if (forgePlayer == null || !forgePlayer.team.isValid())
+		{
+			return null;
+		}
+
+		ServerQuestData teamData = get(forgePlayer.team);
+		MessageSyncQuests m = new MessageSyncQuests();
+		m.file = ServerQuestFile.INSTANCE;
+		m.team = teamData.getTeamUID();
+		m.teamData = new ArrayList<>();
+
+		for (ForgeTeam team : universe.getTeams())
+		{
+			ServerQuestData data = get(team);
+			MessageSyncQuests.TeamInst t = new MessageSyncQuests.TeamInst();
+			t.uid = team.getUID();
+			t.id = team.getId();
+			t.name = team.getTitle();
+
+			int size = 0;
+
+			for (TaskData taskData : data.taskData.values())
+			{
+				if (taskData.isStarted())
+				{
+					size++;
+				}
+			}
+
+			t.taskKeys = new int[size];
+			t.taskValues = new long[size];
+			int i = 0;
+
+			for (TaskData taskData : data.taskData.values())
+			{
+				if (taskData.isStarted())
+				{
+					t.taskKeys[i] = taskData.task.id;
+					t.taskValues[i] = taskData.progress;
+					i++;
+				}
+			}
+
+			size = 0;
+
+			for (Map.Entry<UUID, IntOpenHashSet> entry : data.claimedPlayerRewards.entrySet())
+			{
+				if (!entry.getValue().isEmpty())
+				{
+					size++;
+				}
+			}
+
+			t.playerRewardUUIDs = new UUID[size];
+			t.playerRewardIDs = new int[size][];
+			i = 0;
+
+			for (Map.Entry<UUID, IntOpenHashSet> entry : data.claimedPlayerRewards.entrySet())
+			{
+				if (!entry.getValue().isEmpty())
+				{
+					t.playerRewardUUIDs[i] = entry.getKey();
+					t.playerRewardIDs[i] = entry.getValue().toIntArray();
+					i++;
+				}
+			}
+
+			t.teamRewards = data.claimedTeamRewards.toIntArray();
+			m.teamData.add(t);
+		}
+
+		m.editingMode = FTBQuests.canEdit(player);
+		m.playerIDs = new UUID[universe.getPlayers().size()];
+		m.playerTeams = new short[m.playerIDs.length];
+		int i = 0;
+
+		for (ForgePlayer p : universe.getPlayers())
+		{
+			m.playerIDs[i] = p.getId();
+			m.playerTeams[i] = p.team.getUID();
+			i++;
+		}
+
+		m.favorites = NBTUtils.getPersistedData(player, false).getIntArray("ftbquests_pinned");
+		return m;
+	}
+
+	/** 把整份任务文件重新推送给一个玩家 */
+	public static void syncQuests(EntityPlayerMP player)
+	{
+		MessageSyncQuests m = createSyncMessage(player);
+
+		if (m != null)
+		{
+			m.sendTo(player);
 		}
 	}
 

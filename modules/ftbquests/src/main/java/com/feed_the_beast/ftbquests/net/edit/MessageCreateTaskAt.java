@@ -72,6 +72,7 @@ public class MessageCreateTaskAt extends MessageToServer
 
 			if (c != null)
 			{
+				ServerQuestFile.INSTANCE.pushUndo();
 				Quest quest = new Quest(c);
 				quest.x = x;
 				quest.y = y;

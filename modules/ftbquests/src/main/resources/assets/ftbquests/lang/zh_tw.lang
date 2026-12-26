@@ -70,6 +70,7 @@ itemGroup.ftbquests=FTB Quests
 sidebar_button.ftbquests.quests=任務
 sidebar_button.ftbquests.quests.no_team=加入一個隊伍來完成任務！
 key.ftbquests.quests=開啟任務
+key.ftbquests.quest_ui=任務介面（ModularUI，唯讀）
 
 ftbquests.unnamed=未命名
 ftbquests.team=隊伍
@@ -81,6 +82,7 @@ ftbquests.icon.tooltip=自訂圖示
 ftbquests.tags=標籤
 ftbquests.tags.tooltip=用於主題和 KubeJS 事件
 ftbquests.completion_command=完成命令
+ftbquests.completed=已完成
 ftbquests.dependencies=依賴
 ftbquests.dependency=依賴項
 
@@ -165,11 +167,21 @@ ftbquests.quest.hide_dependency_lines=隱藏依賴線
 ftbquests.quest.min_required_dependencies=最低所需依賴
 ftbquests.quest.min_required_dependencies.tooltip=如果將此值設為大於 0，則會變成 OR 任務，只需指定數量的依賴即可解鎖
 ftbquests.quest.hide_text_until_complete=任務完成前隱藏文字
+ftbquests.quest.text_hidden_outside_edit_mode=文字僅在編輯模式下顯示
 ftbquests.quest.disable_jei=停用 JEI 配方
 ftbquests.quest.min_width=開啟任務視窗的最小寬度
 ftbquests.quest.or_tasks=OR 任務邏輯
 
+ftbquests.gui.move_to_group=移入分組…
+ftbquests.gui.remove_from_group=移出分組
+ftbquests.gui.ungroup=解散分組
+ftbquests.gui.group_none=頂層（無分組）
+ftbquests.gui.chapter_empty=空章節（沒有任務）
+ftbquests.gui.unclaimed_rewards=有未領取的獎勵
 ftbquests.gui.edit_file=編輯檔案
+ftbquests.gui.create_failed=建立失敗，請檢查編輯權限或伺服器是否回應
+ftbquests.gui.create_sent=已送出建立請求
+ftbquests.gui.chapter_creating=目前沒有章節，正在建立章節，請再選一次任務類型
 ftbquests.gui.save_as_file=另存為檔案
 ftbquests.gui.export_spreadsheet=匯出試算表
 ftbquests.gui.saved_as_file=已儲存為 %s

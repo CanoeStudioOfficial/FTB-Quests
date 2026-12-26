@@ -63,6 +63,7 @@ public class MessageEditObject extends MessageToServer
 
 			if (object != null)
 			{
+				ServerQuestFile.INSTANCE.pushUndo();
 				object.readData(nbt);
 				ServerQuestFile.INSTANCE.clearCachedData();
 				ServerQuestFile.INSTANCE.save();

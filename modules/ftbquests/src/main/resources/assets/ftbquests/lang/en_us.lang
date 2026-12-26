@@ -82,6 +82,7 @@ ftbquests.icon.tooltip=Custom icon
 ftbquests.tags=Tags
 ftbquests.tags.tooltip=Used for themes and KubeJS events
 ftbquests.completion_command=Completion Command
+ftbquests.completed=Completed
 ftbquests.dependencies=Dependencies
 ftbquests.dependency=Dependency
 
@@ -171,6 +172,12 @@ ftbquests.quest.disable_jei=Disable JEI Recipe
 ftbquests.quest.min_width=Min Opened Quest Window Width
 ftbquests.quest.or_tasks=OR Task Logic
 
+ftbquests.gui.move_to_group=Move to Group…
+ftbquests.gui.remove_from_group=Remove from Group
+ftbquests.gui.ungroup=Ungroup
+ftbquests.gui.group_none=Top Level (No Group)
+ftbquests.gui.chapter_empty=Empty Chapter (No Quests)
+ftbquests.gui.unclaimed_rewards=Unclaimed Rewards
 ftbquests.gui.edit_file=Edit File
 ftbquests.gui.save_as_file=Save as File
 ftbquests.gui.export_spreadsheet=Export Spreadsheet

@@ -8,12 +8,16 @@ import com.feed_the_beast.ftbquests.FTBQuests;
 import com.feed_the_beast.ftbquests.net.edit.MessageDeleteObjectResponse;
 import com.feed_the_beast.ftbquests.util.ServerQuestData;
 import io.sommers.packmode.api.PackModeAPI;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraftforge.fml.common.Loader;
 
 import javax.annotation.Nullable;
 import java.io.File;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,6 +32,10 @@ public class ServerQuestFile extends QuestFile
 	public boolean shouldSave = false;
 	private boolean isLoading = false;
 	private File folder;
+	/** 撤销/重做用的快照栈（快照式：每次改动前保存整份文件数据） */
+	private static final int MAX_UNDO = 20;
+	private final Deque<NBTTagCompound> undoStack = new ArrayDeque<>();
+	private final Deque<NBTTagCompound> redoStack = new ArrayDeque<>();
 
 	public ServerQuestFile(Universe u)
 	{
@@ -65,6 +73,8 @@ public class ServerQuestFile extends QuestFile
 			isLoading = true;
 			readDataFull(folder);
 			isLoading = false;
+			undoStack.clear();
+			redoStack.clear();
 		}
 	}
 
@@ -143,6 +153,7 @@ public class ServerQuestFile extends QuestFile
 
 		if (object != null)
 		{
+			pushUndo();
 			File file = object.getFile();
 
 			object.deleteChildren();
@@ -157,6 +168,56 @@ public class ServerQuestFile extends QuestFile
 		}
 
 		new MessageDeleteObjectResponse(id).sendToAll();
+	}
+
+	/** 每次会改动任务文件的操作前调用：记录一份快照并清空重做栈 */
+	public void pushUndo()
+	{
+		undoStack.push(createSnapshot());
+		redoStack.clear();
+
+		while (undoStack.size() > MAX_UNDO)
+		{
+			undoStack.removeLast();
+		}
+	}
+
+	public boolean undo()
+	{
+		if (undoStack.isEmpty())
+		{
+			return false;
+		}
+
+		redoStack.push(createSnapshot());
+		applySnapshot(undoStack.pop());
+		afterHistoryChange();
+		return true;
+	}
+
+	public boolean redo()
+	{
+		if (redoStack.isEmpty())
+		{
+			return false;
+		}
+
+		undoStack.push(createSnapshot());
+		applySnapshot(redoStack.pop());
+		afterHistoryChange();
+		return true;
+	}
+
+	/** 撤销/重做后：保存并把整份任务文件重新推给所有在线玩家 */
+	private void afterHistoryChange()
+	{
+		clearCachedData();
+		save();
+
+		for (EntityPlayerMP player : universe.server.getPlayerList().getPlayers())
+		{
+			ServerQuestData.syncQuests(player);
+		}
 	}
 
 	public void save()

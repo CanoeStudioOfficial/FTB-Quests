@@ -82,6 +82,7 @@ ftbquests.icon.tooltip=自定义图标
 ftbquests.tags=标签
 ftbquests.tags.tooltip=用于主题和 KubeJS 事件
 ftbquests.completion_command=完成命令
+ftbquests.completed=已完成
 ftbquests.dependencies=依赖
 ftbquests.dependency=依赖项
 
@@ -171,6 +172,12 @@ ftbquests.quest.disable_jei=禁用 JEI 配方
 ftbquests.quest.min_width=打开任务窗口的最小宽度
 ftbquests.quest.or_tasks=OR 任务逻辑
 
+ftbquests.gui.move_to_group=移入分组…
+ftbquests.gui.remove_from_group=移出分组
+ftbquests.gui.ungroup=解散分组
+ftbquests.gui.group_none=顶层（无分组）
+ftbquests.gui.chapter_empty=空章节（没有任务）
+ftbquests.gui.unclaimed_rewards=有未领取的奖励
 ftbquests.gui.edit_file=编辑文件
 ftbquests.gui.save_as_file=另存为文件
 ftbquests.gui.export_spreadsheet=导出电子表格

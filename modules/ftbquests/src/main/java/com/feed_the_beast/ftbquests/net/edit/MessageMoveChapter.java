@@ -60,6 +60,7 @@ public class MessageMoveChapter extends MessageToServer
 
 				if (index != -1 && left ? (index > 0) : (index < ServerQuestFile.INSTANCE.chapters.size() - 1))
 				{
+					ServerQuestFile.INSTANCE.pushUndo();
 					ServerQuestFile.INSTANCE.chapters.remove(index);
 					ServerQuestFile.INSTANCE.chapters.add(left ? index - 1 : index + 1, chapter);
 					ServerQuestFile.INSTANCE.refreshIDMap();

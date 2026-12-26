@@ -36,25 +36,31 @@ final class Row
 	final Chapter chapter;
 	final String title;
 	final int depth;
+	/** 是否是章节组（1.12.2 的章节组就是“有子章节的父章节”），是的话行左侧画展开箭头 */
+	final boolean hasChildren;
+	/** 章节组当前是否展开 */
+	final boolean expanded;
 	int x = 0;
 	int y = 0;
 	int w = 0;
 	int h = 0;
 
-	Row(Chapter chapter)
+	Row(Chapter chapter, boolean expanded)
 	{
 		this.chapter = chapter;
 		this.title = chapter.getTitle();
 		int d = 0;
 		Chapter group = chapter.group;
 
-		while (group != null)
+		while (group != null && !group.invalid)
 		{
 			d++;
 			group = group.group;
 		}
 
 		this.depth = d;
+		this.hasChildren = chapter.hasChildren();
+		this.expanded = hasChildren && expanded;
 	}
 }
 

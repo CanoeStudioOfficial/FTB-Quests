@@ -776,6 +776,209 @@ public abstract class QuestFile extends QuestObject
 		}
 	}
 
+	/**
+	 * 生成整份任务文件的内存快照（撤销/重做用）。
+	 * 只保存数据，不保留对象引用；恢复时按 id 重新构建，依赖和分组关系依然有效。
+	 */
+	public NBTTagCompound createSnapshot()
+	{
+		NBTTagCompound root = new NBTTagCompound();
+		NBTTagCompound fileNbt = new NBTTagCompound();
+		writeData(fileNbt);
+		root.setTag("file", fileNbt);
+
+		NBTTagList chapterList = new NBTTagList();
+
+		for (Chapter chapter : chapters)
+		{
+			NBTTagCompound cn = new NBTTagCompound();
+			cn.setInteger("id", chapter.id);
+			chapter.writeData(cn);
+			NBTTagList questList = new NBTTagList();
+
+			for (Quest quest : chapter.quests)
+			{
+				if (quest.invalid)
+				{
+					continue;
+				}
+
+				NBTTagCompound qn = new NBTTagCompound();
+				qn.setInteger("id", quest.id);
+				quest.writeData(qn);
+
+				if (!quest.tasks.isEmpty())
+				{
+					NBTTagList taskList = new NBTTagList();
+
+					for (Task task : quest.tasks)
+					{
+						NBTTagCompound tn = new NBTTagCompound();
+						tn.setInteger("id", task.id);
+						tn.setString("type", task.getType().getTypeForNBT());
+						task.writeData(tn);
+						taskList.appendTag(tn);
+					}
+
+					qn.setTag("tasks", taskList);
+				}
+
+				if (!quest.rewards.isEmpty())
+				{
+					NBTTagList rewardList = new NBTTagList();
+
+					for (Reward reward : quest.rewards)
+					{
+						NBTTagCompound rn = new NBTTagCompound();
+						rn.setInteger("id", reward.id);
+						rn.setString("type", reward.getType().getTypeForNBT());
+						reward.writeData(rn);
+						rewardList.appendTag(rn);
+					}
+
+					qn.setTag("rewards", rewardList);
+				}
+
+				questList.appendTag(qn);
+			}
+
+			cn.setTag("quests", questList);
+			chapterList.appendTag(cn);
+		}
+
+		root.setTag("chapters", chapterList);
+
+		NBTTagList tableList = new NBTTagList();
+
+		for (RewardTable table : rewardTables)
+		{
+			NBTTagCompound tn = new NBTTagCompound();
+			tn.setInteger("id", table.id);
+			table.writeData(tn);
+			tableList.appendTag(tn);
+		}
+
+		root.setTag("reward_tables", tableList);
+		return root;
+	}
+
+	/** 用快照覆盖当前任务文件：先按 id 重建全部对象并刷新 id 表，再统一 readData，顺序和磁盘读取一致。 */
+	public void applySnapshot(NBTTagCompound root)
+	{
+		chapters.clear();
+		rewardTables.clear();
+
+		readData(root.getCompoundTag("file"));
+
+		NBTTagList chapterList = root.getTagList("chapters", Constants.NBT.TAG_COMPOUND);
+
+		for (int i = 0; i < chapterList.tagCount(); i++)
+		{
+			NBTTagCompound cn = chapterList.getCompoundTagAt(i);
+			Chapter chapter = new Chapter(this);
+			chapter.id = cn.getInteger("id");
+			chapters.add(chapter);
+
+			NBTTagList questList = cn.getTagList("quests", Constants.NBT.TAG_COMPOUND);
+
+			for (int j = 0; j < questList.tagCount(); j++)
+			{
+				NBTTagCompound qn = questList.getCompoundTagAt(j);
+				Quest quest = new Quest(chapter);
+				quest.id = qn.getInteger("id");
+
+				NBTTagList taskList = qn.getTagList("tasks", Constants.NBT.TAG_COMPOUND);
+
+				for (int k = 0; k < taskList.tagCount(); k++)
+				{
+					NBTTagCompound tn = taskList.getCompoundTagAt(k);
+					Task task = TaskType.createTask(quest, tn.getString("type"));
+
+					if (task == null)
+					{
+						task = new CustomTask(quest);
+					}
+
+					task.id = tn.getInteger("id");
+					quest.tasks.add(task);
+				}
+
+				NBTTagList rewardList = qn.getTagList("rewards", Constants.NBT.TAG_COMPOUND);
+
+				for (int k = 0; k < rewardList.tagCount(); k++)
+				{
+					NBTTagCompound rn = rewardList.getCompoundTagAt(k);
+					Reward reward = RewardType.createReward(quest, rn.getString("type"));
+
+					if (reward == null)
+					{
+						reward = new CustomReward(quest);
+					}
+
+					reward.id = rn.getInteger("id");
+					quest.rewards.add(reward);
+				}
+
+				chapter.quests.add(quest);
+			}
+		}
+
+		NBTTagList tableList = root.getTagList("reward_tables", Constants.NBT.TAG_COMPOUND);
+
+		for (int i = 0; i < tableList.tagCount(); i++)
+		{
+			RewardTable table = new RewardTable(this);
+			table.id = tableList.getCompoundTagAt(i).getInteger("id");
+			rewardTables.add(table);
+		}
+
+		refreshIDMap();
+
+		for (int i = 0; i < chapterList.tagCount(); i++)
+		{
+			NBTTagCompound cn = chapterList.getCompoundTagAt(i);
+			Chapter chapter = chapters.get(i);
+			chapter.readData(cn);
+			NBTTagList questList = cn.getTagList("quests", Constants.NBT.TAG_COMPOUND);
+
+			for (int j = 0; j < questList.tagCount(); j++)
+			{
+				NBTTagCompound qn = questList.getCompoundTagAt(j);
+				Quest quest = chapter.quests.get(j);
+				quest.readData(qn);
+
+				NBTTagList taskList = qn.getTagList("tasks", Constants.NBT.TAG_COMPOUND);
+
+				for (int k = 0; k < taskList.tagCount(); k++)
+				{
+					quest.tasks.get(k).readData(taskList.getCompoundTagAt(k));
+				}
+
+				NBTTagList rewardList = qn.getTagList("rewards", Constants.NBT.TAG_COMPOUND);
+
+				for (int k = 0; k < rewardList.tagCount(); k++)
+				{
+					quest.rewards.get(k).readData(rewardList.getCompoundTagAt(k));
+				}
+			}
+		}
+
+		for (int i = 0; i < tableList.tagCount(); i++)
+		{
+			rewardTables.get(i).readData(tableList.getCompoundTagAt(i));
+		}
+
+		for (Chapter chapter : chapters)
+		{
+			for (Quest quest : chapter.quests)
+			{
+				quest.verifyDependencies(true);
+			}
+		}
+
+		refreshIDMap();
+	}
+
 	@Override
 	public final void writeNetData(DataOut data)
 	{
